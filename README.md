@@ -1,0 +1,64 @@
+# GridTwin · Renewable Energy & Microgrid Management System
+
+A real-time **digital twin** of a solar, wind, battery and diesel microgrid, built with React + Vite + TypeScript.
+
+The twin runs a physics-based simulation in the browser: PV arrays and inverters, wind turbines, a lithium-ion battery
+energy storage system (BESS), diesel gensets, transformers, the utility grid connection and six prioritised load feeders.
+An energy-management system (EMS) dispatches every source each tick, handles grid failures with automatic islanding,
+starts diesel generators, sheds non-critical load and re-synchronises to the utility when it returns.
+
+## Features
+
+- **Control room** – animated single-line diagram with live power flows, KPI tiles, power-balance chart, alarm feed.
+- **Asset views** – Solar PV & inverters, wind turbines, battery storage, diesel generators, grid & transformers, load distribution.
+- **Scenarios** – changing solar irradiance, battery charging from surplus, grid failure, automatic source switching, storms.
+- **Forecasting** – 48-hour solar, wind and load forecast with uncertainty bands and a projected battery schedule.
+- Adjustable simulation speed (real time → 1 h per second), pause, reset and deterministic seeded weather.
+
+## Simulation model (summary)
+
+| Component | Model |
+|---|---|
+| Sun & weather | Solar geometry + Haurwitz clear-sky GHI, Kasten–Czeplak cloud attenuation, Ornstein–Uhlenbeck cloud / wind / temperature processes |
+| PV array | Plane-of-array gain, NOCT cell temperature, power temperature coefficient, soiling & DC losses |
+| Inverter | Load-dependent efficiency curve, AC clipping, EMS curtailment set-point, heat-sink temperature |
+| Wind turbine | Cubic power curve between cut-in / rated / cut-out speeds, high-wind shutdown |
+| BESS | SoC window, charge/discharge efficiency (√RTE), CC/CV taper, temperature, cycle count & SoH fade |
+| Diesel genset | Start-up delay, minimum load, minimum run time, cool-down, Willans-line fuel model |
+| Transformer | No-load + load losses, loading, IEC-style top-oil temperature |
+| Grid | Import/export limits, time-of-use tariff, outage detection, 5-minute re-synchronisation |
+| Loads | Profile-based feeders (hospital, water, residential, commercial, industrial) with critical / essential / deferrable priority |
+
+## Getting started
+
+```bash
+npm install
+npm run dev       # http://localhost:5173
+npm run build     # type-check + production build to dist/
+npm run preview   # serve the production build
+```
+
+Requires Node.js 20.19+ (22 recommended).
+
+## Deploying to Netlify
+
+`netlify.toml` is included, so Netlify picks the settings up automatically:
+
+- **Build command:** `npm run build`
+- **Publish directory:** `dist`
+- **Node version:** 22 (set in `netlify.toml`)
+- SPA fallback redirect `/* → /index.html (200)` so deep links such as `/storage` work.
+
+## Project structure
+
+```
+src/
+  sim/            simulation engine (pure TypeScript, no React)
+    models/       PV, inverter, wind, battery, diesel, transformer, load models
+    engine.ts     time-step + energy-management dispatch
+    weather.ts    solar geometry and stochastic weather
+  state/          React context running the simulation loop
+  components/     layout, UI kit, charts, single-line diagram, panels
+  pages/          routed views
+  styles/         design tokens and component styles
+```

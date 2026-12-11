@@ -1,0 +1,130 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createInitialState, fastForward, step, toHistoryPoint } from '@/sim/engine';
+import { DAY, hourOfDay } from '@/sim/time';
+import type { HistoryPoint, SimState } from '@/sim/types';
+
+/** Wall-clock period of one simulation tick */
+export const TICK_MS = 250;
+/** Sim-seconds between stored history samples (charts) */
+export const SAMPLE_S = 300;
+const HISTORY_MAX = 48 * 12; // 48 h at 5-min resolution
+const FAST_MAX = 240; // per-tick trace for transients (frequency, voltage)
+/** Prefill so the twin opens mid-morning with a populated trend */
+const PREFILL_S = 10 * 3600;
+
+export const SPEEDS = [1, 60, 300, 900, 3600] as const;
+export type Speed = (typeof SPEEDS)[number];
+
+export interface FastPoint {
+  tick: number;
+  t: number;
+  frequency: number;
+  voltage: number;
+}
+
+interface SimContextValue {
+  state: SimState;
+  history: HistoryPoint[];
+  fast: FastPoint[];
+  running: boolean;
+  speed: Speed;
+  setRunning: (r: boolean) => void;
+  setSpeed: (s: Speed) => void;
+  reset: () => void;
+  /** Apply an immediate change to the live state (controls, overrides, toggles) */
+  update: (fn: (s: SimState) => SimState) => void;
+  /** Run the model forward to the next occurrence of the given hour of day */
+  jumpToHour: (hour: number) => void;
+}
+
+const SimContext = createContext<SimContextValue | null>(null);
+
+function boot() {
+  const init = createInitialState();
+  const { state, points } = fastForward(init, PREFILL_S, SAMPLE_S);
+  return { state, history: points };
+}
+
+export function SimulationProvider({ children }: { children: ReactNode }) {
+  const initial = useMemo(boot, []);
+  const [state, setState] = useState<SimState>(initial.state);
+  const [history, setHistory] = useState<HistoryPoint[]>(initial.history);
+  const [fast, setFast] = useState<FastPoint[]>([]);
+  const [running, setRunning] = useState(true);
+  const [speed, setSpeed] = useState<Speed>(300);
+
+  const stateRef = useRef(state);
+  const lastSampleRef = useRef(initial.state.t);
+
+  const commit = useCallback((next: SimState, samples: HistoryPoint[]) => {
+    stateRef.current = next;
+    setState(next);
+    if (samples.length) setHistory((h) => [...h, ...samples].slice(-HISTORY_MAX));
+    setFast((f) =>
+      [...f, { tick: next.tick, t: next.t, frequency: next.bus.frequency, voltage: next.bus.voltagePu }].slice(-FAST_MAX),
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => {
+      const dt = (speed * TICK_MS) / 1000;
+      const next = step(stateRef.current, dt);
+      const samples: HistoryPoint[] = [];
+      if (next.t - lastSampleRef.current >= SAMPLE_S) {
+        samples.push(toHistoryPoint(next));
+        lastSampleRef.current = next.t;
+      }
+      commit(next, samples);
+    }, TICK_MS);
+    return () => window.clearInterval(id);
+  }, [running, speed, commit]);
+
+  const update = useCallback(
+    (fn: (s: SimState) => SimState) => {
+      const next = fn(stateRef.current);
+      if (running) {
+        stateRef.current = next;
+        setState(next);
+      } else {
+        // when paused, advance one second so derived values refresh
+        commit(step(next, 1), []);
+      }
+    },
+    [running, commit],
+  );
+
+  const reset = useCallback(() => {
+    const b = boot();
+    stateRef.current = b.state;
+    lastSampleRef.current = b.state.t;
+    setState(b.state);
+    setHistory(b.history);
+    setFast([]);
+  }, []);
+
+  const jumpToHour = useCallback(
+    (hour: number) => {
+      const s0 = stateRef.current;
+      const now = hourOfDay(s0.t);
+      let delta = ((hour - now + 24) % 24) * 3600;
+      if (delta < 60) delta += DAY;
+      const { state: s1, points } = fastForward(s0, delta, SAMPLE_S);
+      lastSampleRef.current = s1.t;
+      commit(s1, points);
+    },
+    [commit],
+  );
+
+  const value = useMemo(
+    () => ({ state, history, fast, running, speed, setRunning, setSpeed, reset, update, jumpToHour }),
+    [state, history, fast, running, speed, reset, update, jumpToHour],
+  );
+  return <SimContext.Provider value={value}>{children}</SimContext.Provider>;
+}
+
+export function useSim(): SimContextValue {
+  const ctx = useContext(SimContext);
+  if (!ctx) throw new Error('useSim must be used inside <SimulationProvider>');
+  return ctx;
+}

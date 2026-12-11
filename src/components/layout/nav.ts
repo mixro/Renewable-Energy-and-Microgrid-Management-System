@@ -1,0 +1,45 @@
+import {
+  Activity,
+  BatteryCharging,
+  CloudSun,
+  Factory,
+  FlaskConical,
+  Fuel,
+  Gauge,
+  LineChart,
+  ScrollText,
+  Wind,
+  type LucideIcon,
+} from 'lucide-react';
+
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  description: string;
+}
+
+export const NAV: { section: string; items: NavItem[] }[] = [
+  {
+    section: 'Operations',
+    items: [
+      { to: '/', label: 'Control room', icon: Gauge, description: 'Live single-line diagram, power balance and alarms' },
+      { to: '/scenarios', label: 'Scenarios', icon: FlaskConical, description: 'Weather, outage and dispatch what-if simulations' },
+      { to: '/forecast', label: 'Forecasting', icon: LineChart, description: '48-hour generation, load and storage forecast' },
+      { to: '/events', label: 'Event log', icon: ScrollText, description: 'Alarms, switching operations and EMS decisions' },
+    ],
+  },
+  {
+    section: 'Assets',
+    items: [
+      { to: '/solar', label: 'Solar PV & inverters', icon: CloudSun, description: 'PV arrays, inverters, irradiance and clipping' },
+      { to: '/wind', label: 'Wind turbines', icon: Wind, description: 'Turbines, power curve and wind resource' },
+      { to: '/storage', label: 'Battery storage', icon: BatteryCharging, description: 'BESS state of charge, power and health' },
+      { to: '/diesel', label: 'Diesel generators', icon: Fuel, description: 'Gensets, fuel and automatic start' },
+      { to: '/grid', label: 'Grid & transformers', icon: Factory, description: 'Utility intertie, breakers, transformers and power quality' },
+      { to: '/loads', label: 'Load distribution', icon: Activity, description: 'Feeders, priorities and load shedding' },
+    ],
+  },
+];
+
+export const ALL_NAV = NAV.flatMap((s) => s.items);

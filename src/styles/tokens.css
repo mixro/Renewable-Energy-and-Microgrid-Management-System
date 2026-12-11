@@ -1,0 +1,70 @@
+/* ───────────────────────── GridTwin design tokens ───────────────────────── */
+:root {
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg-0: #070c18;
+  --bg-1: #0b1222;
+  --surface-1: #0f172a;
+  --surface-2: #141e35;
+  --surface-3: #1b2742;
+  --border: #22304d;
+  --border-strong: #31436a;
+
+  /* text */
+  --text-primary: #e8edf7;
+  --text-secondary: #9aa8c3;
+  --text-muted: #67779a;
+
+  /* accent */
+  --accent: #3fa7f5;
+  --accent-soft: rgba(63, 167, 245, 0.14);
+
+  /* energy sources — validated categorical palette (dark surface) */
+  --c-pv: #d28e05;
+  --c-wind: #00a888;
+  --c-battery: #9887ef;
+  --c-diesel: #e76624;
+  --c-grid: #338ced;
+  --c-load: #c9d3e6;
+
+  /* status (reserved, always paired with icon + label) */
+  --st-good: #2fbf71;
+  --st-good-bg: rgba(47, 191, 113, 0.13);
+  --st-warn: #f0b429;
+  --st-warn-bg: rgba(240, 180, 41, 0.13);
+  --st-crit: #f2545b;
+  --st-crit-bg: rgba(242, 84, 91, 0.14);
+  --st-info: #6ea8fe;
+  --st-info-bg: rgba(110, 168, 254, 0.13);
+  --st-idle: #7d8aa6;
+  --st-idle-bg: rgba(125, 138, 166, 0.14);
+
+  /* type */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12.5px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
+  --fs-3xl: 34px;
+
+  /* spacing & shape */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --sidebar-w: 248px;
+  --topbar-h: 64px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
