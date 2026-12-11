@@ -368,3 +368,57 @@ table.data th {
 .chip svg {
   color: var(--accent);
 }
+
+/* print report */
+.print-only {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  body::before,
+  .sidebar,
+  .topbar,
+  .app-footer,
+  .page-header-actions,
+  .card-head .row,
+  .btn,
+  .segmented,
+  .toggle-row {
+    display: none !important;
+  }
+  .app {
+    display: block;
+  }
+  .print-only {
+    display: block;
+  }
+  .report-head h1 {
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+  .card {
+    background: #fff !important;
+    border-color: #ccd3df !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .card *,
+  .stat-value,
+  .kv dd,
+  table.data td {
+    color: #111 !important;
+  }
+  .page {
+    padding: 0;
+    max-width: none;
+  }
+  .page > * {
+    animation: none !important;
+  }
+}

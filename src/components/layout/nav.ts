@@ -1,5 +1,6 @@
 import {
   Activity,
+  BarChart3,
   BatteryCharging,
   CloudSun,
   Factory,
@@ -28,6 +29,7 @@ export const NAV: { section: string; items: NavItem[] }[] = [
       { to: '/site', label: 'Site twin', icon: Map, description: 'Illustrated live view of the plant, weather and town' },
       { to: '/scenarios', label: 'Scenarios', icon: FlaskConical, description: 'Weather, outage and dispatch what-if simulations' },
       { to: '/forecast', label: 'Forecasting', icon: LineChart, description: '48-hour generation, load and storage forecast' },
+      { to: '/analytics', label: 'Analytics & reports', icon: BarChart3, description: 'KPIs, multi-day backtests, strategy comparison and printable reports' },
       { to: '/events', label: 'Event log', icon: ScrollText, description: 'Alarms, switching operations and EMS decisions' },
     ],
   },
