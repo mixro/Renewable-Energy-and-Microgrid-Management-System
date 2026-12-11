@@ -5,6 +5,7 @@ import type { SimState } from '@/sim/types';
 import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt } from '@/utils/format';
 import './site.css';
+import { useRotor } from './useRotor';
 
 const W = 1200;
 const H = 560;
@@ -69,13 +70,14 @@ function Label({ x, y, title, value, color }: { x: number; y: number; title: str
 
 function Turbine({ x, rpm, stopped, power, onClick }: { x: number; rpm: number; stopped: boolean; power: number; onClick: () => void }) {
   const hubY = 150;
-  const period = rpm > 0 ? Math.max(0.35, 60 / rpm / 1.2) : 0;
+  // rotate in the hub's local frame: the pivot is exactly (0,0) = the hub
+  const rotor = useRotor<SVGGElement>(stopped ? 0 : rpm, (el, deg) => el.setAttribute('transform', `rotate(${deg.toFixed(2)})`));
   return (
     <g className="st-asset" onClick={onClick}>
       <path d={`M${x - 7},${GROUND} L${x - 2.5},${hubY} L${x + 2.5},${hubY} L${x + 7},${GROUND} Z`} fill="#c9d3e6" opacity={0.85} />
-      <rect x={x - 6} y={hubY - 6} width={22} height={11} rx={4} fill="#dfe6f2" />
+      <rect x={x - 8} y={hubY - 6} width={16} height={12} rx={4} fill="#dfe6f2" />
       <g transform={`translate(${x},${hubY})`}>
-        <g className={`st-rotor ${stopped || rpm <= 0 ? 'paused' : ''}`} style={{ animationDuration: `${period || 4}s` }}>
+        <g ref={rotor}>
           {[0, 120, 240].map((a) => (
             <path key={a} d="M0,0 C4,-10 4,-52 0,-82 C-3,-52 -3,-10 0,0 Z" fill="#eef2f8" transform={`rotate(${a})`} />
           ))}

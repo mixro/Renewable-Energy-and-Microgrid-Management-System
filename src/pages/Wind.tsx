@@ -11,6 +11,7 @@ import { windPowerCurve } from '@/sim/models/wind';
 import { hourOfDay } from '@/sim/time';
 import { patchAsset } from '@/state/actions';
 import { useSim } from '@/state/SimulationContext';
+import { TurbineGlyph } from '@/components/site/TurbineGlyph';
 import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt } from '@/utils/format';
 
@@ -78,7 +79,7 @@ export default function Wind() {
           <Card
             key={t.id}
             title={t.name}
-            icon={<Fan size={16} className={t.rotorRpm > 0 ? 'spin' : ''} style={{ animationDuration: `${Math.max(0.4, 6 - t.rotorRpm / 8)}s` }} />}
+            icon={<Fan size={16} />}
             actions={
               <>
                 <StatusBadge status={t.status} label={t.status === 'stopped' ? 'High-wind stop' : undefined} />
@@ -88,10 +89,13 @@ export default function Wind() {
           >
             <div className="stack">
               <div className="row between">
-                <span className="stat-value" style={{ fontSize: 24 }}>
-                  {fmt(t.powerKW, 1)}
-                  <span className="unit">kW</span>
-                </span>
+                <div className="row" style={{ gap: 14 }}>
+                  <TurbineGlyph rpm={t.status === 'stopped' || !t.enabled ? 0 : t.rotorRpm} size={56} />
+                  <span className="stat-value" style={{ fontSize: 24 }}>
+                    {fmt(t.powerKW, 1)}
+                    <span className="unit">kW</span>
+                  </span>
+                </div>
                 <span className="mono secondary small">{fmt((t.powerKW / t.ratedKW) * 100)} % of rated</span>
               </div>
               <Meter value={t.powerKW / t.ratedKW} color={W} label="Turbine output" />
