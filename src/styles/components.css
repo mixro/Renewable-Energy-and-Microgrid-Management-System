@@ -101,6 +101,7 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
+  text-transform: capitalize;
   border: 1px solid transparent;
 }
 .badge svg {
@@ -577,4 +578,33 @@ table.data th.num {
 }
 .banner strong {
   color: var(--text-primary);
+}
+
+.spin {
+  animation: spin linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+.search {
+  height: 28px;
+  width: 160px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12.5px;
+}
+.card-head {
+  flex-wrap: wrap;
 }

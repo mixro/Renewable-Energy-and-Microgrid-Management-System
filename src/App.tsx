@@ -1,20 +1,36 @@
+import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import Overview from '@/pages/Overview';
 import Placeholder from '@/pages/Placeholder';
 import NotFound from '@/pages/NotFound';
-import { ALL_NAV } from '@/components/layout/nav';
+
+const Solar = lazy(() => import('@/pages/Solar'));
+const Wind = lazy(() => import('@/pages/Wind'));
+const Storage = lazy(() => import('@/pages/Storage'));
+const Diesel = lazy(() => import('@/pages/Diesel'));
+const Grid = lazy(() => import('@/pages/Grid'));
+const Loads = lazy(() => import('@/pages/Loads'));
+const Events = lazy(() => import('@/pages/Events'));
 
 export default function App() {
   return (
-    <Routes>
-      <Route element={<AppLayout />}>
-        <Route index element={<Overview />} />
-        {ALL_NAV.filter((n) => n.to !== '/').map((n) => (
-          <Route key={n.to} path={n.to.slice(1)} element={<Placeholder title={n.label} />} />
-        ))}
-        <Route path="*" element={<NotFound />} />
-      </Route>
-    </Routes>
+    <Suspense fallback={<main className="page" />}>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<Overview />} />
+          <Route path="solar" element={<Solar />} />
+          <Route path="wind" element={<Wind />} />
+          <Route path="storage" element={<Storage />} />
+          <Route path="diesel" element={<Diesel />} />
+          <Route path="grid" element={<Grid />} />
+          <Route path="loads" element={<Loads />} />
+          <Route path="events" element={<Events />} />
+          <Route path="scenarios" element={<Placeholder title="Scenarios" />} />
+          <Route path="forecast" element={<Placeholder title="Forecasting" />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </Suspense>
   );
 }

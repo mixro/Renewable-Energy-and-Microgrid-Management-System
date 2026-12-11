@@ -27,13 +27,16 @@ export interface Series {
   hideInTooltip?: boolean;
 }
 
+type DomainEnd = number | 'auto' | 'dataMin' | 'dataMax' | ((v: number) => number);
+
 interface TimeChartProps<T extends { t: number }> {
   data: T[];
   series: Series[];
   height?: number;
   unit?: string;
   digits?: number;
-  yDomain?: [number | 'auto' | 'dataMin' | 'dataMax', number | 'auto' | 'dataMin' | 'dataMax'];
+  yDomain?: [DomainEnd, DomainEnd];
+  yTickDigits?: number;
   refLines?: { y: number; label?: string; color?: string }[];
   refX?: { x: number; label?: string }[];
   shade?: { x1: number; x2: number; color: string; label?: string }[];
@@ -106,6 +109,7 @@ export function TimeChart<T extends { t: number }>({
   xFormatter = (t) => formatClock(t),
   syncId,
   stackOffset = 'none',
+  yTickDigits,
 }: TimeChartProps<T>) {
   return (
     <div style={{ width: '100%', height }}>
@@ -131,7 +135,7 @@ export function TimeChart<T extends { t: number }>({
             tickLine={false}
             axisLine={false}
             width={52}
-            tickFormatter={(v: number) => fmt(v, Math.abs(v) < 10 && digits > 0 ? digits : 0)}
+            tickFormatter={(v: number) => fmt(v, yTickDigits ?? (Math.abs(v) < 10 && digits > 0 ? digits : 0))}
             unit={unit && unit.length <= 2 ? unit : undefined}
           />
           {shade.map((s, i) => (
