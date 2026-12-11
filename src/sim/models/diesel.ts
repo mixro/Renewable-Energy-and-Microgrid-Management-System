@@ -18,7 +18,7 @@ export const dieselAvailableKW = (d: DieselGenerator) => (d.state === 'running' 
  * Advance the genset state machine. `wantRun` is the controller's request;
  * manual control overrides it. Start-up takes `startupDelayS` (crank, sync).
  */
-export function stepDieselState(d: DieselGenerator, wantRun: boolean, dtS: number): DieselGenerator {
+export function stepDieselState(d: DieselGenerator, wantRun: boolean, dtS: number, ignoreMinRun = false): DieselGenerator {
   if (!d.enabled || d.fuelL <= 0) {
     return { ...d, state: d.fuelL <= 0 ? 'fault' : 'off', powerKW: 0, fuelRateLph: 0, stateTimerS: 0, status: d.fuelL <= 0 ? 'fault' : 'offline' };
   }
@@ -44,7 +44,7 @@ export function stepDieselState(d: DieselGenerator, wantRun: boolean, dtS: numbe
       break;
     case 'running':
       // respect minimum run time in auto mode to avoid short-cycling
-      if (!run && (d.control !== 'auto' || stateTimerS >= d.minRunS)) {
+      if (!run && (d.control !== 'auto' || ignoreMinRun || stateTimerS >= d.minRunS)) {
         state = 'cooldown';
         stateTimerS = 0;
       }

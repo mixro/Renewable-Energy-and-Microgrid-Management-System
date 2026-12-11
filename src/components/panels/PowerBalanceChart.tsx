@@ -3,7 +3,7 @@ import { Legend, TimeChart } from '@/components/charts/TimeChart';
 import type { HistoryPoint } from '@/sim/types';
 import { SOURCE_COLORS } from '@/utils/colors';
 
-/** Stacked supply above zero, storage charging & export below zero, demand as a line. */
+/** Stacked supply (separate positive / negative stacks avoid d3's zero-value baseline jumps) above zero, storage charging & export below zero, demand as a line. */
 export function PowerBalanceChart({ history, height = 280 }: { history: HistoryPoint[]; height?: number }) {
   const data = useMemo(
     () =>
@@ -36,7 +36,6 @@ export function PowerBalanceChart({ history, height = 280 }: { history: HistoryP
         data={data}
         height={height}
         unit="kW"
-        stackOffset="sign"
         refLines={[{ y: 0 }]}
         series={[
           { key: 'pv', label: 'Solar PV', color: SOURCE_COLORS.pv, type: 'area', stackId: 's', fillOpacity: 0.55 },
@@ -44,8 +43,8 @@ export function PowerBalanceChart({ history, height = 280 }: { history: HistoryP
           { key: 'battOut', label: 'Battery discharge', color: SOURCE_COLORS.battery, type: 'area', stackId: 's', fillOpacity: 0.55 },
           { key: 'diesel', label: 'Diesel', color: SOURCE_COLORS.diesel, type: 'area', stackId: 's', fillOpacity: 0.55 },
           { key: 'gridIn', label: 'Grid import', color: SOURCE_COLORS.grid, type: 'area', stackId: 's', fillOpacity: 0.55 },
-          { key: 'battIn', label: 'Battery charge', color: SOURCE_COLORS.battery, type: 'area', stackId: 's', fillOpacity: 0.25 },
-          { key: 'gridOut', label: 'Grid export', color: SOURCE_COLORS.grid, type: 'area', stackId: 's', fillOpacity: 0.25 },
+          { key: 'battIn', label: 'Battery charge', color: SOURCE_COLORS.battery, type: 'area', stackId: 'neg', fillOpacity: 0.25 },
+          { key: 'gridOut', label: 'Grid export', color: SOURCE_COLORS.grid, type: 'area', stackId: 'neg', fillOpacity: 0.25 },
           { key: 'load', label: 'Load served', color: SOURCE_COLORS.load, type: 'line', width: 2 },
         ]}
       />

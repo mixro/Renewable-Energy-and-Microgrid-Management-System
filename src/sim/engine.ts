@@ -23,6 +23,7 @@ import { stepTransformer } from './models/transformer';
 import { stepTurbine } from './models/wind';
 import { clamp, gaussian, mulberry32 } from './random';
 import { advanceScenario } from './scenarios';
+import { log } from './events';
 import { dayIndex, hourOfDay } from './time';
 import type {
   BusState,
@@ -31,12 +32,12 @@ import type {
   LoadFeeder,
   PowerFlows,
   Severity,
-  SimEvent,
   SimState,
 } from './types';
 import { stepWeather } from './weather';
 
-const MAX_EVENTS = 400;
+
+export { log };
 
 export function createInitialState(seed = 20261211): SimState {
   const base: SimState = {
@@ -70,12 +71,6 @@ export function createInitialState(seed = 20261211): SimState {
 
 function emptyFlows(): PowerFlows {
   return { pv: 0, wind: 0, batteryDischarge: 0, batteryCharge: 0, gridImport: 0, gridExport: 0, diesel: 0, load: 0, demand: 0, losses: 0, curtailed: 0, unserved: 0 };
-}
-
-export function log(s: SimState, severity: Severity, source: string, message: string): SimState {
-  const ev: SimEvent = { id: s.eventSeq + 1, t: s.t, severity, source, message };
-  const events = [ev, ...s.events].slice(0, MAX_EVENTS);
-  return { ...s, events, eventSeq: s.eventSeq + 1 };
 }
 
 const SHED_ORDER: Record<LoadFeeder['loadClass'], number> = { deferrable: 0, essential: 1, critical: 2 };
@@ -164,7 +159,8 @@ export function step(prev: SimState, dtS: number): SimState {
       const stopCond = battOk && battery0.soc > Math.min(0.9, controls.reserveSoc + 0.25) && net0 < lim.maxDischarge * 0.5;
       wantDiesel = anyDieselRunning ? !stopCond : startCond;
       const need = Math.max(0, net0 - (battOk && battery0.soc > controls.reserveSoc ? lim.maxDischarge : 0)) + (battery0.soc < controls.reserveSoc ? 150 : 0);
-      dieselUnits = need > s.diesels[0].ratedKW * 0.9 ? 2 : 1;
+      const secondRunning = s.diesels[1]?.state === 'running';
+      dieselUnits = need > s.diesels[0].ratedKW * 0.9 || (secondRunning && need > s.diesels[0].ratedKW * 0.5) ? 2 : 1;
     } else {
       // peak-shaving backup when the import limit would be exceeded
       const deficit = net0 - aboveReserve(controls.reserveSoc) - grid.importLimitKW;
@@ -172,7 +168,8 @@ export function step(prev: SimState, dtS: number): SimState {
       dieselUnits = deficit > s.diesels[0].ratedKW * 0.9 ? 2 : 1;
     }
   }
-  let diesels = s.diesels.map((d, i) => stepDieselState(d, wantDiesel && i < dieselUnits, dtS));
+  // once back on the grid, gensets hand over immediately instead of waiting out the minimum run
+  let diesels = s.diesels.map((d, i) => stepDieselState(d, wantDiesel && i < dieselUnits, dtS, connected));
   diesels.forEach((d, i) => {
     const p = s.diesels[i];
     if (p.state !== d.state) {
@@ -296,7 +293,7 @@ export function step(prev: SimState, dtS: number): SimState {
   }
   feeders.forEach((f) => {
     const was = prevShed.get(f.id);
-    if (formingSource === 'none') return;
+    if (formingSource === 'none' || s.bus.mode === 'blackout') return;
     if (f.shed && !was) emit('warning', 'Load control', `Shed ${f.name} (${f.loadClass}) · ${f.demandKW.toFixed(0)} kW`);
     if (!f.shed && was) emit('success', 'Load control', `Restored ${f.name}`);
   });

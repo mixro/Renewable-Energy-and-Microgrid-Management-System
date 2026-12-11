@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createInitialState, fastForward, step, toHistoryPoint } from '@/sim/engine';
 import { DAY, hourOfDay } from '@/sim/time';
+import { getScenario, startScenario, stopScenario } from '@/sim/scenarios';
 import type { HistoryPoint, SimState } from '@/sim/types';
 
 /** Wall-clock period of one simulation tick */
@@ -35,6 +36,9 @@ interface SimContextValue {
   update: (fn: (s: SimState) => SimState) => void;
   /** Run the model forward to the next occurrence of the given hour of day */
   jumpToHour: (hour: number) => void;
+  /** Simulate forward to the scenario's start hour, then run its script */
+  runScenario: (id: string) => void;
+  stopScenario: () => void;
 }
 
 const SimContext = createContext<SimContextValue | null>(null);
@@ -116,9 +120,31 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     [commit],
   );
 
+  const runScenario = useCallback(
+    (id: string) => {
+      const sc = getScenario(id);
+      if (!sc) return;
+      const now = hourOfDay(stateRef.current.t);
+      const ahead = (sc.startHour - now + 24) % 24;
+      // simulate (rather than skip) up to the start so the charts stay continuous
+      if (ahead > 0.25 && ahead < 23.5) jumpToHour(sc.startHour);
+      const next = startScenario(stateRef.current, id);
+      lastSampleRef.current = next.t;
+      commit(next, [toHistoryPoint(next)]);
+      setSpeed(sc.speed);
+      setRunning(true);
+    },
+    [jumpToHour, commit],
+  );
+
+  const stop = useCallback(() => {
+    const next = stopScenario(stateRef.current);
+    commit(next, []);
+  }, [commit]);
+
   const value = useMemo(
-    () => ({ state, history, fast, running, speed, setRunning, setSpeed, reset, update, jumpToHour }),
-    [state, history, fast, running, speed, reset, update, jumpToHour],
+    () => ({ state, history, fast, running, speed, setRunning, setSpeed, reset, update, jumpToHour, runScenario, stopScenario: stop }),
+    [state, history, fast, running, speed, reset, update, jumpToHour, runScenario, stop],
   );
   return <SimContext.Provider value={value}>{children}</SimContext.Provider>;
 }
