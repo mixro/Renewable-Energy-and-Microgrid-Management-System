@@ -1,5 +1,6 @@
 import { Droplet, Fuel, Gauge, Power, Timer, Zap } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
 import { Badge, type Tone } from '@/components/ui/Badge';
 import { Meter, Segmented, Switch, ToggleRow } from '@/components/ui/Controls';
@@ -25,6 +26,7 @@ export default function Diesel() {
 
   return (
     <main className="page">
+      <PageHeader />
       <div className="grid cols-5">
         <Stat label="Diesel output" icon={<Zap size={14} />} color={D} value={fmt(s.flows.diesel)} unit="kW" foot={`${running.length} of ${s.diesels.length} sets running`} />
         <Stat label="Fuel burn" icon={<Droplet size={14} />} color={D} value={fmt(rate, 1)} unit="L/h" foot={s.flows.diesel > 0 ? `${(rate / s.flows.diesel).toFixed(3)} L/kWh` : 'No sets on load'} />

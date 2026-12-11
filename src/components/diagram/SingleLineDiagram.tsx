@@ -266,7 +266,7 @@ export function SingleLineDiagram({ s }: { s: SimState }) {
         x={bessX}
         y={NODE_Y}
         color={SOURCE_COLORS.battery}
-        title="Battery storage"
+        title="BESS"
         value={`${fmt(Math.abs(b.powerKW))} kW`}
         sub={`SoC ${(b.soc * 100).toFixed(1)} % · ${b.mode === 'charging' ? 'chg' : b.mode === 'discharging' ? 'dis' : 'idle'}`}
         icon={I.batt}

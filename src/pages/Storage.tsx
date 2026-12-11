@@ -1,5 +1,6 @@
 import { Activity, BatteryCharging, HeartPulse, Repeat, Settings2, Thermometer, Zap } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { Segmented, Slider, ToggleRow } from '@/components/ui/Controls';
@@ -30,6 +31,7 @@ export default function Storage() {
 
   return (
     <main className="page">
+      <PageHeader />
       <div className="grid cols-3">
         <Card title={b.name} icon={<BatteryCharging size={16} />} actions={<StatusBadge status={b.enabled ? 'online' : 'offline'} />}>
           <div className="stack" style={{ alignItems: 'center' }}>

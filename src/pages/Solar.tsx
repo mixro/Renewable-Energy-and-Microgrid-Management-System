@@ -1,6 +1,7 @@
 import { Cpu, Gauge, Sun, Thermometer, TrendingUp, Zap, CloudSun, Scissors } from 'lucide-react';
 import { useMemo } from 'react';
 import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Meter, Switch } from '@/components/ui/Controls';
@@ -34,6 +35,7 @@ export default function Solar() {
 
   return (
     <main className="page">
+      <PageHeader />
       <div className="grid cols-6">
         <Stat label="AC output" icon={<Zap size={14} />} color={PV} value={fmt(ac)} unit="kW" foot={`${fmt((ac / kWp) * 100)} % of ${kWp} kWp`} />
         <Stat label="Irradiance" icon={<Sun size={14} />} color={PV} value={fmt(s.weather.irradiance)} unit="W/m²" foot={`Clear sky ${fmt(s.weather.clearSky)} W/m² · sun ${fmt(Math.max(0, s.weather.sunElevation))}°`} />

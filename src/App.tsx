@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import Overview from '@/pages/Overview';
@@ -16,7 +16,7 @@ const Forecast = lazy(() => import('@/pages/Forecast'));
 
 export default function App() {
   return (
-    <Suspense fallback={<main className="page" />}>
+    <>
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<Overview />} />
@@ -32,6 +32,6 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
-    </Suspense>
+    </>
   );
 }

@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Slider, Switch, ToggleRow } from '@/components/ui/Controls';
 import { SingleLineDiagram } from '@/components/diagram/SingleLineDiagram';
@@ -49,15 +50,7 @@ export default function Scenarios() {
 
   return (
     <main className="page">
-      <div className="page-head">
-        <div>
-          <h2>Scenario lab</h2>
-          <p>
-            Run scripted events against the live twin, or drive the weather, demand and grid by hand. Every scenario starts from the
-            current state of the network and simulates forward to its start time.
-          </p>
-        </div>
-      </div>
+      <PageHeader description="Run scripted events against the live twin, or drive the weather, demand and grid by hand. Each scenario simulates forward from the current state of the network to its start time." />
 
       {active && (
         <Card

@@ -1,4 +1,6 @@
-import { Activity, BatteryCharging, Gauge, Leaf, PlugZap, Receipt, ScrollText, Workflow, TrendingUp } from 'lucide-react';
+import { Activity, BatteryCharging, Cloud, Gauge, Leaf, PlugZap, Receipt, ScrollText, Sun, Thermometer, Workflow, TrendingUp, Wind } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { useSpark } from '@/state/useSpark';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { Stat } from '@/components/ui/Stat';
@@ -11,7 +13,7 @@ import { renewableShare } from '@/sim/engine';
 import { useSim } from '@/state/SimulationContext';
 import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt, money } from '@/utils/format';
-import { tariffBand } from '@/sim/config';
+import { tariffAt, tariffBand } from '@/sim/config';
 import { hourOfDay } from '@/sim/time';
 
 export default function Overview() {
@@ -20,12 +22,42 @@ export default function Overview() {
   const share = renewableShare(s.flows);
   const g = s.grid.powerKW;
   const freqDev = Math.abs(s.bus.frequency - 50);
+  const sLoad = useSpark((h) => h.load);
+  const sShare = useSpark((h) => {
+    const sup = h.pv + h.wind + Math.max(0, h.battery) + Math.max(0, h.grid) + h.diesel;
+    return sup > 0 ? ((h.pv + h.wind + Math.max(0, h.battery) * 0.85) / sup) * 100 : 0;
+  });
+  const sSoc = useSpark((h) => h.soc);
+  const sGrid = useSpark((h) => h.grid);
+  const sFreq = useSpark((h) => h.frequency);
+  // running spend rate in $/h: grid import at the TOU tariff plus diesel fuel
+  const sCost = useSpark((h) => Math.max(0, h.grid) * tariffAt(hourOfDay(h.t)) + h.diesel * 0.33 * 1.45);
   return (
     <main className="page">
+      <PageHeader
+        description="Live operating picture of the microgrid: power flows, source mix, alarms and today's energy accounts."
+        actions={
+          <div className="conditions">
+            <span className="chip">
+              <Sun size={14} /> <strong>{Math.round(s.weather.irradiance)}</strong> W/m²
+            </span>
+            <span className="chip">
+              <Cloud size={14} /> <strong>{Math.round(s.weather.cloudCover * 100)}</strong> % cloud
+            </span>
+            <span className="chip">
+              <Wind size={14} /> <strong>{s.weather.windSpeed.toFixed(1)}</strong> m/s
+            </span>
+            <span className="chip">
+              <Thermometer size={14} /> <strong>{s.weather.ambientTemp.toFixed(1)}</strong> °C
+            </span>
+          </div>
+        }
+      />
       <StatusBanner />
       <div className="grid cols-6">
         <Stat
           label="Load served"
+          spark={sLoad}
           icon={<Activity size={14} />}
           color={SOURCE_COLORS.load}
           value={fmt(s.flows.load)}
@@ -34,6 +66,8 @@ export default function Overview() {
         />
         <Stat
           label="Renewable share"
+          spark={sShare}
+          sparkRange={[0, 100]}
           icon={<Leaf size={14} />}
           color={SOURCE_COLORS.wind}
           value={fmt(share * 100)}
@@ -42,6 +76,8 @@ export default function Overview() {
         />
         <Stat
           label="Battery SoC"
+          spark={sSoc}
+          sparkRange={[0, 100]}
           icon={<BatteryCharging size={14} />}
           color={SOURCE_COLORS.battery}
           value={(b.soc * 100).toFixed(1)}
@@ -50,6 +86,7 @@ export default function Overview() {
         />
         <Stat
           label="Grid exchange"
+          spark={sGrid}
           icon={<PlugZap size={14} />}
           color={SOURCE_COLORS.grid}
           value={s.grid.breakerClosed ? fmt(Math.abs(g)) : '—'}
@@ -58,6 +95,7 @@ export default function Overview() {
         />
         <Stat
           label="Bus frequency"
+          spark={sFreq}
           icon={<Gauge size={14} />}
           color={freqDev > 0.5 ? 'var(--st-crit)' : freqDev > 0.2 ? 'var(--st-warn)' : 'var(--st-good)'}
           value={s.bus.mode === 'blackout' ? '0.00' : s.bus.frequency.toFixed(2)}
@@ -66,6 +104,7 @@ export default function Overview() {
         />
         <Stat
           label="Cost today"
+          spark={sCost}
           icon={<Receipt size={14} />}
           color="var(--accent)"
           value={money(s.today.cost)}

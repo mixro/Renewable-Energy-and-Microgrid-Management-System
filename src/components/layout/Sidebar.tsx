@@ -1,8 +1,8 @@
 import { Zap } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
-import { SITE } from '@/sim/config';
 import { useSim } from '@/state/SimulationContext';
 import { NAV } from './nav';
+import { SystemHealth } from './SystemHealth';
 
 export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
   const { state } = useSim();
@@ -42,11 +42,7 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
         </nav>
       ))}
       <div className="sidebar-foot">
-        <div style={{ color: 'var(--text-secondary)', fontWeight: 600, marginBottom: 4 }}>{SITE.name}</div>
-        <div>
-          {Math.abs(SITE.latitude).toFixed(1)}° {SITE.latitude < 0 ? 'S' : 'N'} · {SITE.longitude.toFixed(1)}° E
-        </div>
-        <div>900 kWp PV · 300 kW wind · 1.2 MWh BESS · 600 kW diesel</div>
+        <SystemHealth />
       </div>
     </aside>
   );

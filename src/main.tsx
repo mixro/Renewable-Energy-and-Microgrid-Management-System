@@ -5,6 +5,7 @@ import App from './App';
 import { SimulationProvider } from './state/SimulationContext';
 import './styles/global.css';
 import './styles/components.css';
+import './styles/polish.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

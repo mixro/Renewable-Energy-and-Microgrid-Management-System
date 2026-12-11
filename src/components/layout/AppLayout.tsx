@@ -1,14 +1,23 @@
-import { Menu } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronRight, Menu } from 'lucide-react';
+import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { ALL_NAV } from './nav';
+import { SITE } from '@/sim/config';
+import { ALL_NAV, NAV } from './nav';
 import { Sidebar } from './Sidebar';
 import { SimControls } from './SimControls';
+import { AlarmCenter } from './AlarmCenter';
 
 export function AppLayout() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const current = ALL_NAV.find((n) => n.to === pathname) ?? ALL_NAV[0];
+  const section = NAV.find((s) => s.items.includes(current))?.section;
+
+  useEffect(() => {
+    document.title = `${current.label} · GridTwin`;
+    window.scrollTo({ top: 0 });
+  }, [current]);
+
   return (
     <div className="app">
       <Sidebar open={open} onNavigate={() => setOpen(false)} />
@@ -17,14 +26,31 @@ export function AppLayout() {
           <button className="btn icon ghost menu-btn" aria-label="Open navigation" onClick={(e) => (e.stopPropagation(), setOpen(true))}>
             <Menu size={18} />
           </button>
-          <div className="title">
-            <h1>{current.label}</h1>
-            <span className="hide-sm">{current.description}</span>
-          </div>
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <span className="hide-sm">{SITE.name}</span>
+            <ChevronRight size={14} className="hide-sm" />
+            <span className="hide-sm">{section}</span>
+            <ChevronRight size={14} className="hide-sm" />
+            <strong>{current.label}</strong>
+          </nav>
           <div className="spacer" />
           <SimControls />
+          <AlarmCenter />
         </header>
-        <Outlet />
+        <Suspense
+          fallback={
+            <main className="page">
+              <div className="skeleton" />
+              <div className="skeleton" style={{ height: 320 }} />
+            </main>
+          }
+        >
+          <Outlet />
+        </Suspense>
+        <footer className="app-footer">
+          <span>GridTwin · microgrid digital twin</span>
+          <span>Simulated data · physics-based models · not connected to live SCADA</span>
+        </footer>
       </div>
     </div>
   );

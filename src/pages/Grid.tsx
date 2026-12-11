@@ -1,5 +1,6 @@
 import { Activity, ArrowDownUp, Cable, Factory, Gauge, PlugZap, Receipt, Thermometer, Waves } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { Meter, ToggleRow } from '@/components/ui/Controls';
@@ -22,6 +23,7 @@ export default function Grid() {
 
   return (
     <main className="page">
+      <PageHeader />
       <div className="grid cols-5">
         <Stat
           label="Grid exchange"

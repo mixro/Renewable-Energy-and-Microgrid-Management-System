@@ -1,6 +1,7 @@
 import { Activity, AlertTriangle, HeartPulse, Layers, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { useMemo } from 'react';
 import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
 import { Badge, type Tone } from '@/components/ui/Badge';
 import { Meter, Slider, ToggleRow } from '@/components/ui/Controls';
@@ -38,6 +39,7 @@ export default function Loads() {
 
   return (
     <main className="page">
+      <PageHeader />
       <div className="grid cols-5">
         <Stat label="Total demand" icon={<Activity size={14} />} color={SOURCE_COLORS.load} value={fmt(s.flows.demand)} unit="kW" foot={`Load factor ×${s.overrides.loadMultiplier.toFixed(2)}`} />
         <Stat label="Served" icon={<ShieldCheck size={14} />} color="var(--st-good)" value={fmt(s.flows.load)} unit="kW" foot={`${fmt((s.flows.load / Math.max(1, s.flows.demand)) * 100)} % of demand`} />

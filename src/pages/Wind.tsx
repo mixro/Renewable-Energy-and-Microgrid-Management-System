@@ -1,6 +1,7 @@
 import { Fan, Gauge, TrendingUp, Wind as WindIcon, Zap } from 'lucide-react';
 import { useMemo } from 'react';
 import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Meter, Switch } from '@/components/ui/Controls';
@@ -26,6 +27,7 @@ export default function Wind() {
 
   return (
     <main className="page">
+      <PageHeader />
       <div className="grid cols-5">
         <Stat label="Wind output" icon={<Zap size={14} />} color={W} value={fmt(s.flows.wind)} unit="kW" foot={`${fmt((s.flows.wind / rated) * 100)} % of ${rated} kW`} />
         <Stat label="Hub wind speed" icon={<WindIcon size={14} />} color={W} value={v.toFixed(1)} unit="m/s" foot={s.overrides.windSpeed !== null ? 'Manual override active' : regime} />

@@ -1,6 +1,7 @@
 import { AlertTriangle, BatteryCharging, CheckCircle2, CloudSun, Info, Lightbulb, LineChart, Target, Wind, XOctagon, Activity, PlugZap } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
 import { Segmented } from '@/components/ui/Controls';
 import { Legend, TimeChart } from '@/components/charts/TimeChart';
@@ -58,16 +59,10 @@ export default function Forecast() {
 
   return (
     <main className="page">
-      <div className="page-head">
-        <div>
-          <h2>Energy forecasting</h2>
-          <p>
-            Rolling probabilistic forecast issued every 15 simulated minutes from the clear-sky model, current weather anomalies and feeder
-            load profiles. Shaded bands are the P10–P90 range; storage and grid trajectories are projected with the EMS dispatch rules.
-          </p>
-        </div>
-        <Segmented options={HORIZONS} value={horizon} onChange={setHorizon} />
-      </div>
+      <PageHeader
+        description="Rolling probabilistic forecast, re-issued every 15 simulated minutes from the clear-sky model, current weather anomalies and feeder load profiles. Shaded bands are P10–P90; storage and grid trajectories follow the EMS dispatch rules."
+        actions={<Segmented options={HORIZONS} value={horizon} onChange={setHorizon} />}
+      />
 
       <div className="grid cols-6">
         <Stat label="Solar · next 24 h" icon={<CloudSun size={14} />} color={SOURCE_COLORS.pv} value={fmt(sum.pvKWh[1] / 1000, 2)} unit="MWh" foot={`P10–P90 ${fmt(sum.pvKWh[0] / 1000, 2)}–${fmt(sum.pvKWh[2] / 1000, 2)} MWh`} />

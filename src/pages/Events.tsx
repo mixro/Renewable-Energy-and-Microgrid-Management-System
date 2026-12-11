@@ -1,6 +1,7 @@
 import { Download, ScrollText } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Segmented } from '@/components/ui/Controls';
 import { EventFeed } from '@/components/panels/EventFeed';
 import type { Severity } from '@/sim/types';
@@ -42,6 +43,7 @@ export default function Events() {
 
   return (
     <main className="page">
+      <PageHeader />
       <Card
         title="Sequence of events"
         icon={<ScrollText size={16} />}
