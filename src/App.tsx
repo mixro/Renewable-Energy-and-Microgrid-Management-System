@@ -13,6 +13,7 @@ const Loads = lazy(() => import('@/pages/Loads'));
 const Events = lazy(() => import('@/pages/Events'));
 const Scenarios = lazy(() => import('@/pages/Scenarios'));
 const Forecast = lazy(() => import('@/pages/Forecast'));
+const Site = lazy(() => import('@/pages/Site'));
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<Overview />} />
+          <Route path="site" element={<Site />} />
           <Route path="solar" element={<Solar />} />
           <Route path="wind" element={<Wind />} />
           <Route path="storage" element={<Storage />} />

@@ -1,0 +1,151 @@
+.site {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+  font-family: var(--font-sans);
+}
+.st-asset {
+  cursor: pointer;
+}
+.st-asset:hover {
+  filter: brightness(1.18);
+}
+.st-cable {
+  stroke: #1f2c48;
+  stroke-width: 3;
+}
+.st-flow {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 2 12;
+  animation: st-flow linear infinite;
+}
+@keyframes st-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+.st-bus {
+  fill: #5f7fb8;
+}
+.st-bus.islanded {
+  fill: #9887ef;
+}
+.st-bus.blackout {
+  fill: #f2545b;
+  opacity: 0.6;
+}
+.st-bus-text {
+  fill: #9aa8c3;
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+.st-line {
+  fill: none;
+  stroke: #7d8aa6;
+  stroke-width: 1.4;
+}
+.st-line.dead {
+  stroke: #f2545b;
+  stroke-dasharray: 5 6;
+}
+.st-label rect:first-child {
+  fill: rgba(9, 15, 29, 0.88);
+  stroke: #2a3a5e;
+}
+.st-label-title {
+  fill: #9aa8c3;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+.st-label-value {
+  fill: #e8edf7;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+.st-rotor {
+  animation: st-spin linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.st-rotor.paused {
+  animation-play-state: paused;
+}
+@keyframes st-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.st-cloud {
+  animation: st-drift linear infinite;
+}
+@keyframes st-drift {
+  from {
+    transform: translateX(-160px);
+  }
+  to {
+    transform: translateX(1360px);
+  }
+}
+.st-star {
+  animation: st-twinkle 3s ease-in-out infinite;
+}
+@keyframes st-twinkle {
+  50% {
+    opacity: 0.35;
+  }
+}
+.st-smoke {
+  fill: #9aa3b5;
+  opacity: 0;
+  animation: st-smoke 1.8s ease-out infinite;
+}
+@keyframes st-smoke {
+  0% {
+    opacity: 0.55;
+    transform: translate(0, 0) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(14px, -40px) scale(2.2);
+  }
+}
+.st-smoke {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.st-warn-text,
+.st-crit-text,
+.st-bess-arrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-family: var(--font-mono);
+}
+.st-warn-text {
+  fill: #f0b429;
+}
+.st-crit-text {
+  fill: #f2545b;
+  animation: st-twinkle 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-rotor,
+  .st-cloud,
+  .st-flow,
+  .st-smoke,
+  .st-star {
+    animation: none;
+  }
+}
+.site-wrap {
+  overflow-x: auto;
+}
+@media (max-width: 760px) {
+  .site {
+    min-width: 820px;
+  }
+}
