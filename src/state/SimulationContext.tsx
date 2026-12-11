@@ -3,6 +3,7 @@ import { createInitialState, fastForward, step, toHistoryPoint } from '@/sim/eng
 import { DAY, dayIndex, hourOfDay } from '@/sim/time';
 import { generateForecast, type Forecast } from '@/sim/forecast';
 import { getScenario, startScenario, stopScenario } from '@/sim/scenarios';
+import { applyPlantConfig, loadPlantConfig, savePlantConfig, type PlantConfig } from '@/sim/plant';
 import type { HistoryPoint, SimState } from '@/sim/types';
 
 /** Wall-clock period of one simulation tick */
@@ -42,19 +43,24 @@ interface SimContextValue {
   stopScenario: () => void;
   /** Day-ahead forecast issued at the last midnight (for accuracy tracking) */
   dayAhead: Forecast;
+  /** Current plant sizing and a way to change it live */
+  plant: PlantConfig;
+  applyPlant: (c: PlantConfig) => void;
 }
 
 const SimContext = createContext<SimContextValue | null>(null);
 
-function boot() {
-  const init = createInitialState();
+function boot(plant: PlantConfig) {
+  const init = applyPlantConfig(createInitialState(), plant);
   const dayAhead = generateForecast(init, 48);
   const { state, points } = fastForward(init, PREFILL_S, SAMPLE_S);
   return { state, history: points, dayAhead };
 }
 
 export function SimulationProvider({ children }: { children: ReactNode }) {
-  const initial = useMemo(boot, []);
+  const [plant, setPlant] = useState<PlantConfig>(loadPlantConfig);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const initial = useMemo(() => boot(plant), []);
   const [state, setState] = useState<SimState>(initial.state);
   const [history, setHistory] = useState<HistoryPoint[]>(initial.history);
   const [fast, setFast] = useState<FastPoint[]>([]);
@@ -109,14 +115,24 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   );
 
   const reset = useCallback(() => {
-    const b = boot();
+    const b = boot(plant);
     stateRef.current = b.state;
     lastSampleRef.current = b.state.t;
     setState(b.state);
     setHistory(b.history);
     setDayAhead(b.dayAhead);
     setFast([]);
-  }, []);
+  }, [plant]);
+
+  const applyPlant = useCallback(
+    (c: PlantConfig) => {
+      savePlantConfig(c);
+      setPlant(c);
+      const next = applyPlantConfig(stateRef.current, c);
+      commit(next, []);
+    },
+    [commit],
+  );
 
   const jumpToHour = useCallback(
     (hour: number) => {
@@ -154,8 +170,8 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   }, [commit]);
 
   const value = useMemo(
-    () => ({ state, history, fast, running, speed, setRunning, setSpeed, reset, update, jumpToHour, runScenario, stopScenario: stop, dayAhead }),
-    [state, history, fast, running, speed, reset, update, jumpToHour, runScenario, stop, dayAhead],
+    () => ({ state, history, fast, running, speed, setRunning, setSpeed, reset, update, jumpToHour, runScenario, stopScenario: stop, dayAhead, plant, applyPlant }),
+    [state, history, fast, running, speed, reset, update, jumpToHour, runScenario, stop, dayAhead, plant, applyPlant],
   );
   return <SimContext.Provider value={value}>{children}</SimContext.Provider>;
 }

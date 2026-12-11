@@ -13,6 +13,10 @@ starts diesel generators, sheds non-critical load and re-synchronises to the uti
 - **Asset views** – Solar PV & inverters, wind turbines, battery storage, diesel generators, grid & transformers, load distribution.
 - **Scenarios** – changing solar irradiance, battery charging from surplus, grid failure, automatic source switching, storms.
 - **Forecasting** – rolling 48-hour solar, wind and load forecast with P10–P90 bands, projected battery SoC and grid exchange, EMS advisories, and a day-ahead forecast scored against measurements (MAE, nMAE, bias, MAPE).
+- **Site twin** – illustrated live landscape of the plant: sky and sun follow the clock, clouds follow cloud cover and wind, rotors spin at the modelled rpm, gensets smoke when running, town lights go out when feeders are shed.
+- **Analytics & reports** – today's KPIs (renewable fraction, self-sufficiency, CO₂ avoided, savings vs grid-only, capacity factors), 3/7/14-day backtests comparing the three dispatch strategies under identical weather, daily ledger, CSV export and a print / PDF report.
+- **System design** – resize PV, inverters, wind, BESS, diesel, grid limits and demand; backtest the draft against the in-service design, then apply it to the live twin (saved in the browser).
+- **Alarm centre** – unacknowledged warnings and criticals in the top bar, with acknowledge-all.
 - Adjustable simulation speed (real time → 1 h per second), pause, reset and deterministic seeded weather.
 
 ## Simulation model (summary)

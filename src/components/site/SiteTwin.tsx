@@ -222,14 +222,14 @@ export function SiteTwin({ s }: { s: SimState }) {
         ))}
         {pvGlow > 0.05 && <ellipse cx={450} cy={GROUND - 20} rx={160} ry={30} fill="#f2b33d" opacity={pvGlow * 0.12} filter="url(#soft)" />}
         <Cable x={450} y={GROUND + 18} power={f.pv} color={SOURCE_COLORS.pv} alive={energised} />
-        <Label x={450} y={GROUND + 40} title="Solar PV · 900 kWp" value={`${fmt(f.pv)} kW`} color={SOURCE_COLORS.pv} />
+        <Label x={450} y={GROUND + 40} title={`Solar PV · ${fmt(s.pvArrays.reduce((a, p) => a + p.ratedKWp, 0))} kWp`} value={`${fmt(f.pv)} kW`} color={SOURCE_COLORS.pv} />
       </g>
 
       {/* ── wind turbines ── */}
       {s.turbines.map((t, i) => (
-        <Turbine key={t.id} x={640 + i * 95} rpm={t.rotorRpm} stopped={t.status === 'stopped'} power={energised ? t.powerKW : 0} onClick={() => nav('/wind')} />
+        <Turbine key={t.id} x={640 + i * (s.turbines.length > 2 ? 60 : 95)} rpm={t.rotorRpm} stopped={t.status === 'stopped'} power={energised ? t.powerKW : 0} onClick={() => nav('/wind')} />
       ))}
-      <Label x={687} y={GROUND + 40} title="Wind · 2 × 150 kW" value={`${fmt(f.wind)} kW`} color={SOURCE_COLORS.wind} />
+      <Label x={687} y={GROUND + 40} title={`Wind · ${s.turbines.length} × ${fmt(s.turbines[0]?.ratedKW ?? 0)} kW`} value={`${fmt(f.wind)} kW`} color={SOURCE_COLORS.wind} />
 
       {/* ── battery storage ── */}
       <g className="st-asset" onClick={() => nav('/storage')}>
@@ -251,21 +251,22 @@ export function SiteTwin({ s }: { s: SimState }) {
       {/* ── diesel gensets ── */}
       <g className="st-asset" onClick={() => nav('/diesel')}>
         {s.diesels.map((d, i) => {
-          const x = 945 + i * 52;
+          const n = s.diesels.length;
+          const x = 945 + i * (n > 2 ? 36 : 52);
           const on = d.state === 'running' || d.state === 'starting' || d.state === 'cooldown';
           return (
             <g key={d.id}>
-              <rect x={x} y={GROUND - 34} width={44} height={34} rx={3} fill="#3b2a22" stroke={on ? SOURCE_COLORS.diesel : '#5a4335'} />
-              <rect x={x + 30} y={GROUND - 50} width={6} height={16} fill="#5a4335" />
+              <rect x={x} y={GROUND - 34} width={n > 2 ? 32 : 44} height={34} rx={3} fill="#3b2a22" stroke={on ? SOURCE_COLORS.diesel : '#5a4335'} />
+              <rect x={x + (n > 2 ? 22 : 30)} y={GROUND - 50} width={6} height={16} fill="#5a4335" />
               {on &&
                 [0, 1, 2].map((k) => (
-                  <circle key={k} cx={x + 33} cy={GROUND - 54} r={5} className="st-smoke" style={{ animationDelay: `${k * 0.6}s` }} />
+                  <circle key={k} cx={x + (n > 2 ? 25 : 33)} cy={GROUND - 54} r={5} className="st-smoke" style={{ animationDelay: `${k * 0.6}s` }} />
                 ))}
             </g>
           );
         })}
         <Cable x={995} y={GROUND} power={f.diesel} color={SOURCE_COLORS.diesel} alive={runningDg.length > 0} />
-        <Label x={995} y={GROUND + 40} title={`Diesel · ${runningDg.length}/2 on`} value={`${fmt(f.diesel)} kW`} color={SOURCE_COLORS.diesel} />
+        <Label x={995} y={GROUND + 40} title={`Diesel · ${runningDg.length}/${s.diesels.length} on`} value={`${fmt(f.diesel)} kW`} color={SOURCE_COLORS.diesel} />
       </g>
 
       {/* ── town / loads ── */}

@@ -15,6 +15,7 @@ const Scenarios = lazy(() => import('@/pages/Scenarios'));
 const Forecast = lazy(() => import('@/pages/Forecast'));
 const Site = lazy(() => import('@/pages/Site'));
 const Analytics = lazy(() => import('@/pages/Analytics'));
+const Config = lazy(() => import('@/pages/Config'));
 
 export default function App() {
   return (
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="grid" element={<Grid />} />
           <Route path="loads" element={<Loads />} />
           <Route path="analytics" element={<Analytics />} />
+          <Route path="config" element={<Config />} />
           <Route path="events" element={<Events />} />
           <Route path="scenarios" element={<Scenarios />} />
           <Route path="forecast" element={<Forecast />} />

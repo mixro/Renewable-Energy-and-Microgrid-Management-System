@@ -257,7 +257,7 @@ export function SingleLineDiagram({ s }: { s: SimState }) {
         color={SOURCE_COLORS.diesel}
         title="Diesel gensets"
         value={runningDg ? `${fmt(f.diesel)} kW` : startingDg ? 'Starting…' : 'Standby'}
-        sub={`${runningDg}/2 running · auto`}
+        sub={`${runningDg}/${s.diesels.length} running · auto`}
         icon={I.fuel}
         state={runningDg ? 'on' : startingDg ? 'alert' : 'off'}
         to="/diesel"

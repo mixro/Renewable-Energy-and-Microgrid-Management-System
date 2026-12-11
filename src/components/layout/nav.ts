@@ -9,6 +9,7 @@ import {
   Gauge,
   LineChart,
   Map,
+  Settings2,
   ScrollText,
   Wind,
   type LucideIcon,
@@ -42,6 +43,12 @@ export const NAV: { section: string; items: NavItem[] }[] = [
       { to: '/diesel', label: 'Diesel generators', icon: Fuel, description: 'Gensets, fuel and automatic start' },
       { to: '/grid', label: 'Grid & transformers', icon: Factory, description: 'Utility intertie, breakers, transformers and power quality' },
       { to: '/loads', label: 'Load distribution', icon: Activity, description: 'Feeders, priorities and load shedding' },
+    ],
+  },
+  {
+    section: 'Engineering',
+    items: [
+      { to: '/config', label: 'System design', icon: Settings2, description: 'Resize PV, wind, storage, diesel and grid limits, then compare designs before applying' },
     ],
   },
 ];

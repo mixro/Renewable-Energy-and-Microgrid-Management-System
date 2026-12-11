@@ -214,7 +214,7 @@ function advise(s: SimState, pts: ForecastPoint[], sum: ForecastSummary): Foreca
     out.push({
       tone: 'warn',
       title: 'Outage resilience is reduced',
-      text: `SoC is projected to sit at the ${Math.round(s.controls.reserveSoc * 100)} % reserve around ${fmtT(sum.minSoc.t)}. An outage then would need diesel support within about ${((s.controls.reserveSoc - 0.1) * 1200 / Math.max(50, day.find((p) => p.t === sum.minSoc.t)?.load ?? 300)).toFixed(1)} h.`,
+      text: `SoC is projected to sit at the ${Math.round(s.controls.reserveSoc * 100)} % reserve around ${fmtT(sum.minSoc.t)}. An outage then would need diesel support within about ${((s.controls.reserveSoc - s.batteries[0].socMin) * s.batteries[0].capacityKWh / Math.max(50, day.find((p) => p.t === sum.minSoc.t)?.load ?? 300)).toFixed(1)} h.`,
     });
   if (sum.dieselKWh > 1)
     out.push({ tone: 'crit', title: `${Math.round(sum.dieselKWh)} kWh of diesel generation expected`, text: 'The grid is unavailable and storage cannot cover the projected deficit. Check fuel levels and genset availability.' });

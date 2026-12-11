@@ -73,7 +73,7 @@ export const SCENARIOS: Scenario[] = [
     setup: pipe(overrides({ cloudCover: 0.05, loadMultiplier: 0.7 }), controls({ exportAllowed: false, strategy: 'self-consumption' }), battery({ soc: 0.22 })),
     steps: [
       { at: 0, title: 'Low SoC, sunrise', narration: 'BESS at 22 % SoC; demand is 30 % below normal and export to the grid is disabled.' },
-      { at: 1 * H, title: 'Surplus charging', narration: 'PV exceeds demand: the surplus is charging the BESS at up to 500 kW.', severity: 'success' },
+      { at: 1 * H, title: 'Surplus charging', narration: 'PV exceeds demand: the surplus is charging the BESS at up to its PCS rating.', severity: 'success' },
       { at: 3 * H, title: 'CV taper', narration: 'Above 85 % SoC the charge current tapers to protect the cells.' },
       { at: 4 * H, title: 'Curtailment', narration: 'Battery nearly full and export blocked: inverters are curtailed to keep the bus balanced.', severity: 'warning' },
       { at: 5 * H, title: 'Export re-enabled', narration: 'Export permission restored: curtailed energy now flows to the utility.', severity: 'success', apply: controls({ exportAllowed: true }) },
@@ -93,7 +93,7 @@ export const SCENARIOS: Scenario[] = [
     steps: [
       { at: 0, title: 'Evening peak', narration: 'Evening peak with the grid connected and the BESS at 75 %.' },
       { at: 10 * M, title: 'Utility trips', narration: 'Upstream fault: utility supply lost.', severity: 'critical', apply: overrides({ gridOutage: true }) },
-      { at: 15 * M, title: 'Islanded operation', narration: 'Stable in island mode: the BESS sets voltage and frequency, and DG-01 supports it because peak demand is close to the 500 kW PCS rating.', severity: 'success' },
+      { at: 15 * M, title: 'Islanded operation', narration: 'Stable in island mode: the BESS sets voltage and frequency, and DG-01 supports it because peak demand is close to the BESS PCS rating.', severity: 'success' },
       { at: 3 * H, title: 'Utility restored', narration: 'Utility energised again: the stability timer starts before reconnection.', severity: 'info', apply: overrides({ gridOutage: false }) },
       { at: 3 * H + 20 * M, title: 'Back to normal', narration: 'Reconnected and synchronised: normal grid-connected operation.', severity: 'success' },
     ],

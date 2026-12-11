@@ -152,6 +152,14 @@ export function step(prev: SimState, dtS: number): SimState {
   const battOk = battery0.enabled && battery0.soc > battery0.socMin + 0.005;
   let wantDiesel = false;
   let dieselUnits = 1;
+  // how many gensets a deficit needs, with hysteresis so units don't short-cycle
+  const unitKW = s.diesels[0]?.ratedKW ?? 1;
+  const runningNow = s.diesels.filter((d) => d.state === 'running' || d.state === 'starting').length;
+  const unitsFor = (need: number) => {
+    let u = Math.max(1, Math.ceil(need / (unitKW * 0.9)));
+    if (runningNow > u && need > (runningNow - 1) * unitKW * 0.5) u = runningNow;
+    return Math.min(u, s.diesels.length);
+  };
   if (controls.dieselAutoStart) {
     if (!connected) {
       const startCond =
@@ -159,13 +167,12 @@ export function step(prev: SimState, dtS: number): SimState {
       const stopCond = battOk && battery0.soc > Math.min(0.9, controls.reserveSoc + 0.25) && net0 < lim.maxDischarge * 0.5;
       wantDiesel = anyDieselRunning ? !stopCond : startCond;
       const need = Math.max(0, net0 - (battOk && battery0.soc > controls.reserveSoc ? lim.maxDischarge : 0)) + (battery0.soc < controls.reserveSoc ? 150 : 0);
-      const secondRunning = s.diesels[1]?.state === 'running';
-      dieselUnits = need > s.diesels[0].ratedKW * 0.9 || (secondRunning && need > s.diesels[0].ratedKW * 0.5) ? 2 : 1;
+      dieselUnits = unitsFor(need);
     } else {
       // peak-shaving backup when the import limit would be exceeded
       const deficit = net0 - aboveReserve(controls.reserveSoc) - grid.importLimitKW;
       wantDiesel = anyDieselRunning ? deficit > -100 : deficit > 0;
-      dieselUnits = deficit > s.diesels[0].ratedKW * 0.9 ? 2 : 1;
+      dieselUnits = unitsFor(deficit);
     }
   }
   // once back on the grid, gensets hand over immediately instead of waiting out the minimum run
