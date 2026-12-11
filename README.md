@@ -12,7 +12,7 @@ starts diesel generators, sheds non-critical load and re-synchronises to the uti
 - **Control room** – animated single-line diagram with live power flows, KPI tiles, power-balance chart, alarm feed.
 - **Asset views** – Solar PV & inverters, wind turbines, battery storage, diesel generators, grid & transformers, load distribution.
 - **Scenarios** – changing solar irradiance, battery charging from surplus, grid failure, automatic source switching, storms.
-- **Forecasting** – 48-hour solar, wind and load forecast with uncertainty bands and a projected battery schedule.
+- **Forecasting** – rolling 48-hour solar, wind and load forecast with P10–P90 bands, projected battery SoC and grid exchange, EMS advisories, and a day-ahead forecast scored against measurements (MAE, nMAE, bias, MAPE).
 - Adjustable simulation speed (real time → 1 h per second), pause, reset and deterministic seeded weather.
 
 ## Simulation model (summary)
@@ -56,6 +56,8 @@ src/
   sim/            simulation engine (pure TypeScript, no React)
     models/       PV, inverter, wind, battery, diesel, transformer, load models
     engine.ts     time-step + energy-management dispatch
+    scenarios.ts  scripted, narrated what-if scenarios
+    forecast.ts   probabilistic forecast + dispatch projection
     weather.ts    solar geometry and stochastic weather
   state/          React context running the simulation loop
   components/     layout, UI kit, charts, single-line diagram, panels

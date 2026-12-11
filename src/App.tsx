@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import Overview from '@/pages/Overview';
-import Placeholder from '@/pages/Placeholder';
 import NotFound from '@/pages/NotFound';
 
 const Solar = lazy(() => import('@/pages/Solar'));
@@ -13,6 +12,7 @@ const Grid = lazy(() => import('@/pages/Grid'));
 const Loads = lazy(() => import('@/pages/Loads'));
 const Events = lazy(() => import('@/pages/Events'));
 const Scenarios = lazy(() => import('@/pages/Scenarios'));
+const Forecast = lazy(() => import('@/pages/Forecast'));
 
 export default function App() {
   return (
@@ -28,7 +28,7 @@ export default function App() {
           <Route path="loads" element={<Loads />} />
           <Route path="events" element={<Events />} />
           <Route path="scenarios" element={<Scenarios />} />
-          <Route path="forecast" element={<Placeholder title="Forecasting" />} />
+          <Route path="forecast" element={<Forecast />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

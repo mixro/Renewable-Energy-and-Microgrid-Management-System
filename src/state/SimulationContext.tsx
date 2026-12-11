@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createInitialState, fastForward, step, toHistoryPoint } from '@/sim/engine';
-import { DAY, hourOfDay } from '@/sim/time';
+import { DAY, dayIndex, hourOfDay } from '@/sim/time';
+import { generateForecast, type Forecast } from '@/sim/forecast';
 import { getScenario, startScenario, stopScenario } from '@/sim/scenarios';
 import type { HistoryPoint, SimState } from '@/sim/types';
 
@@ -39,14 +40,17 @@ interface SimContextValue {
   /** Simulate forward to the scenario's start hour, then run its script */
   runScenario: (id: string) => void;
   stopScenario: () => void;
+  /** Day-ahead forecast issued at the last midnight (for accuracy tracking) */
+  dayAhead: Forecast;
 }
 
 const SimContext = createContext<SimContextValue | null>(null);
 
 function boot() {
   const init = createInitialState();
+  const dayAhead = generateForecast(init, 48);
   const { state, points } = fastForward(init, PREFILL_S, SAMPLE_S);
-  return { state, history: points };
+  return { state, history: points, dayAhead };
 }
 
 export function SimulationProvider({ children }: { children: ReactNode }) {
@@ -56,11 +60,17 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   const [fast, setFast] = useState<FastPoint[]>([]);
   const [running, setRunning] = useState(true);
   const [speed, setSpeed] = useState<Speed>(300);
+  const [dayAhead, setDayAhead] = useState<Forecast>(initial.dayAhead);
 
   const stateRef = useRef(state);
   const lastSampleRef = useRef(initial.state.t);
 
   const commit = useCallback((next: SimState, samples: HistoryPoint[]) => {
+    // issue a new day-ahead forecast at every midnight crossing
+    if (dayIndex(next.t) !== dayIndex(stateRef.current.t)) {
+      const midnight = { ...next, t: dayIndex(next.t) * DAY };
+      setDayAhead(generateForecast(midnight, 48));
+    }
     stateRef.current = next;
     setState(next);
     if (samples.length) setHistory((h) => [...h, ...samples].slice(-HISTORY_MAX));
@@ -104,6 +114,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     lastSampleRef.current = b.state.t;
     setState(b.state);
     setHistory(b.history);
+    setDayAhead(b.dayAhead);
     setFast([]);
   }, []);
 
@@ -143,8 +154,8 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   }, [commit]);
 
   const value = useMemo(
-    () => ({ state, history, fast, running, speed, setRunning, setSpeed, reset, update, jumpToHour, runScenario, stopScenario: stop }),
-    [state, history, fast, running, speed, reset, update, jumpToHour, runScenario, stop],
+    () => ({ state, history, fast, running, speed, setRunning, setSpeed, reset, update, jumpToHour, runScenario, stopScenario: stop, dayAhead }),
+    [state, history, fast, running, speed, reset, update, jumpToHour, runScenario, stop, dayAhead],
   );
   return <SimContext.Provider value={value}>{children}</SimContext.Provider>;
 }

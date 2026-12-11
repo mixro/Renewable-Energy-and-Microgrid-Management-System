@@ -187,6 +187,7 @@ export function TimeChart<T extends { t: number }>({
                 fill={s.color}
                 fillOpacity={s.fillOpacity ?? 0.28}
                 isAnimationActive={false}
+                connectNulls
                 dot={false}
                 activeDot={{ r: 4, stroke: '#0f172a', strokeWidth: 2 }}
               />
@@ -200,6 +201,7 @@ export function TimeChart<T extends { t: number }>({
                 strokeWidth={s.width ?? 2}
                 strokeDasharray={s.dashed ? '5 4' : undefined}
                 isAnimationActive={false}
+                connectNulls
                 dot={false}
                 activeDot={{ r: 4, stroke: '#0f172a', strokeWidth: 2 }}
               />

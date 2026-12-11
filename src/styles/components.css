@@ -608,3 +608,16 @@ table.data th.num {
 .card-head {
   flex-wrap: wrap;
 }
+
+.ico-good {
+  color: var(--st-good);
+}
+.ico-warn {
+  color: var(--st-warn);
+}
+.ico-crit {
+  color: var(--st-crit);
+}
+.ico-info {
+  color: var(--st-info);
+}

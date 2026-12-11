@@ -157,3 +157,12 @@
   letter-spacing: 0.06em;
   font-family: var(--font-mono);
 }
+
+.sld-wrap {
+  overflow-x: auto;
+}
+@media (max-width: 760px) {
+  .sld {
+    min-width: 760px;
+  }
+}
