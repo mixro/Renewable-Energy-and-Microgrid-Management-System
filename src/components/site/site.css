@@ -12,7 +12,7 @@
   filter: brightness(1.18);
 }
 .st-cable {
-  stroke: #1f2c48;
+  stroke: var(--border);
   stroke-width: 3;
 }
 .st-flow {
@@ -27,41 +27,41 @@
   }
 }
 .st-bus {
-  fill: #5f7fb8;
+  fill: var(--bus-idle);
 }
 .st-bus.islanded {
-  fill: #9887ef;
+  fill: var(--c-battery);
 }
 .st-bus.blackout {
-  fill: #f2545b;
+  fill: var(--st-crit);
   opacity: 0.6;
 }
 .st-bus-text {
-  fill: #9aa8c3;
+  fill: var(--text-secondary);
   font-size: 10.5px;
   font-family: var(--font-mono);
   letter-spacing: 0.04em;
 }
 .st-line {
   fill: none;
-  stroke: #7d8aa6;
+  stroke: var(--st-idle);
   stroke-width: 1.4;
 }
 .st-line.dead {
-  stroke: #f2545b;
+  stroke: var(--st-crit);
   stroke-dasharray: 5 6;
 }
 .st-label rect:first-child {
-  fill: rgba(9, 15, 29, 0.88);
-  stroke: #2a3a5e;
+  fill: var(--tooltip-bg);
+  stroke: var(--border-strong);
 }
 .st-label-title {
-  fill: #9aa8c3;
+  fill: var(--text-secondary);
   font-size: 9.5px;
   font-weight: 600;
 }
 .st-label-value {
-  fill: #e8edf7;
+  fill: var(--text-primary);
   font-size: 12.5px;
   font-weight: 600;
   font-family: var(--font-mono);
@@ -86,7 +86,7 @@
   }
 }
 .st-smoke {
-  fill: #9aa3b5;
+  fill: var(--text-secondary);
   opacity: 0;
   animation: st-smoke 1.8s ease-out infinite;
 }
@@ -113,10 +113,10 @@
   font-family: var(--font-mono);
 }
 .st-warn-text {
-  fill: #f0b429;
+  fill: var(--st-warn);
 }
 .st-crit-text {
-  fill: #f2545b;
+  fill: var(--st-crit);
   animation: st-twinkle 1.2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {

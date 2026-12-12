@@ -24,7 +24,7 @@ export function SystemHealth() {
       {[
         { l: 'Battery', v: b.soc, c: SOURCE_COLORS.battery, t: `${(b.soc * 100).toFixed(0)} %` },
         { l: 'Renewable', v: share, c: SOURCE_COLORS.wind, t: `${(share * 100).toFixed(0)} %` },
-        { l: 'Load served', v: supply, c: supply < 0.99 ? '#f0b429' : '#2fbf71', t: `${(supply * 100).toFixed(0)} %` },
+        { l: 'Load served', v: supply, c: supply < 0.99 ? 'var(--st-warn)' : 'var(--st-good)', t: `${(supply * 100).toFixed(0)} %` },
       ].map((r) => (
         <div key={r.l} className="sys-row">
           <div className="row between xs">

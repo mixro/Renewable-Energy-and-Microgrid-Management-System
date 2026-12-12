@@ -51,7 +51,7 @@ export default function Solar() {
             <Legend
               items={[
                 { label: 'Measured GHI', color: PV, line: true },
-                { label: 'Clear-sky GHI', color: '#7d8aa6', line: true, dashed: true },
+                { label: 'Clear-sky GHI', color: 'var(--st-idle)', line: true, dashed: true },
               ]}
             />
             <TimeChart
@@ -59,7 +59,7 @@ export default function Solar() {
               unit="W/m²"
               height={250}
               series={[
-                { key: 'clearSky', label: 'Clear sky', color: '#7d8aa6', dashed: true, width: 1.5 },
+                { key: 'clearSky', label: 'Clear sky', color: 'var(--st-idle)', dashed: true, width: 1.5 },
                 { key: 'irradiance', label: 'Measured', color: PV, type: 'area', fillOpacity: 0.18 },
               ]}
             />
@@ -70,7 +70,7 @@ export default function Solar() {
             <Legend
               items={[
                 { label: 'PV AC output', color: PV },
-                { label: 'Curtailed (PV + wind)', color: '#f0b429' },
+                { label: 'Curtailed (PV + wind)', color: 'var(--st-warn)' },
               ]}
             />
             <TimeChart
@@ -79,7 +79,7 @@ export default function Solar() {
               height={250}
               series={[
                 { key: 'pv', label: 'PV output', color: PV, type: 'area', stackId: 'a', fillOpacity: 0.4 },
-                { key: 'curtailed', label: 'Curtailed', color: '#f0b429', type: 'area', stackId: 'a', fillOpacity: 0.15 },
+                { key: 'curtailed', label: 'Curtailed', color: 'var(--st-warn)', type: 'area', stackId: 'a', fillOpacity: 0.15 },
               ]}
             />
           </div>
@@ -181,7 +181,7 @@ export default function Solar() {
             yDomain={[90, 100]}
             points={s.inverters
               .filter((i) => i.acOutKW > 0.5)
-              .map((i) => ({ x: Math.min(110, i.loadingPct), y: i.efficiency * 100, label: i.id.toUpperCase(), color: '#fff' }))}
+              .map((i) => ({ x: Math.min(110, i.loadingPct), y: i.efficiency * 100, label: i.id.toUpperCase(), color: 'var(--text-primary)' }))}
           />
         </Card>
         <Card title="Losses breakdown" icon={<Scissors size={16} />} subtitle="Where the available solar energy goes right now">

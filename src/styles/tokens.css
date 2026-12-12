@@ -28,6 +28,21 @@
   --c-grid: #338ced;
   --c-load: #c9d3e6;
 
+  /* charts & diagrams */
+  --chart-grid: #1c2843;
+  --chart-axis: #5d6d8f;
+  --chart-text: #9aa8c3;
+  --bus-idle: #5f7fb8;
+  --topbar-bg: rgba(7, 12, 24, 0.82);
+  --card-bg-end: rgba(13, 20, 38, 0.96);
+  --row-line: rgba(34, 48, 77, 0.6);
+  --row-hover: rgba(27, 39, 66, 0.45);
+  --th-bg: rgba(11, 18, 34, 0.5);
+  --popover-bg: #0d1528;
+  --tooltip-bg: rgba(11, 18, 34, 0.96);
+  --border-hover: #2b3c62;
+  --bg-grid-line: rgba(99, 130, 190, 0.045);
+
   /* status (reserved, always paired with icon + label) */
   --st-good: #2fbf71;
   --st-good-bg: rgba(47, 191, 113, 0.13);
@@ -67,4 +82,59 @@
   --sidebar-w: 248px;
   --topbar-h: 64px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ───────────────────────── light theme ───────────────────────── */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg-0: #f3f6fb;
+  --bg-1: #eef2f8;
+  --surface-1: #ffffff;
+  --surface-2: #f5f7fb;
+  --surface-3: #e9eef6;
+  --border: #dde4ee;
+  --border-strong: #c6d0de;
+
+  --text-primary: #0f1a2e;
+  --text-secondary: #4a5872;
+  --text-muted: #77849b;
+
+  --accent: #1a73d1;
+  --accent-soft: rgba(26, 115, 209, 0.1);
+
+  /* same hues, stepped darker to hold 3:1 on white (validated) */
+  --c-pv: #a86f00;
+  --c-wind: #00866d;
+  --c-battery: #6f5ad6;
+  --c-diesel: #c2501a;
+  --c-grid: #1f6fcf;
+  --c-load: #5a6780;
+
+  --st-good: #1d8f52;
+  --st-good-bg: rgba(29, 143, 82, 0.1);
+  --st-warn: #b07800;
+  --st-warn-bg: rgba(240, 180, 41, 0.16);
+  --st-crit: #d1343c;
+  --st-crit-bg: rgba(209, 52, 60, 0.09);
+  --st-info: #2f6fd6;
+  --st-info-bg: rgba(47, 111, 214, 0.09);
+  --st-idle: #77849b;
+  --st-idle-bg: rgba(119, 132, 155, 0.12);
+
+  --chart-grid: #e6ebf2;
+  --chart-axis: #9aa6b8;
+  --chart-text: #5b6880;
+  --bus-idle: #7d93bd;
+  --topbar-bg: rgba(255, 255, 255, 0.85);
+  --card-bg-end: #ffffff;
+  --row-line: #e8edf4;
+  --row-hover: #f4f7fb;
+  --th-bg: #f6f8fb;
+  --popover-bg: #ffffff;
+  --tooltip-bg: rgba(255, 255, 255, 0.97);
+  --border-hover: #b9c5d6;
+  --bg-grid-line: rgba(60, 90, 140, 0.05);
+
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -14px rgba(16, 24, 40, 0.18);
 }

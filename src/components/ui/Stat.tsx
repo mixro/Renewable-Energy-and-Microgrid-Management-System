@@ -27,7 +27,7 @@ export function Stat({ label, value, unit, foot, icon, color, spark, sparkRange 
       </div>
       {spark && spark.length > 1 && (
         <div className="stat-spark">
-          <Sparkline values={spark} color={color?.startsWith('var(') ? '#3fa7f5' : (color ?? '#3fa7f5')} min={sparkRange?.[0]} max={sparkRange?.[1]} />
+          <Sparkline values={spark} color={color ?? 'var(--accent)'} min={sparkRange?.[0]} max={sparkRange?.[1]} />
         </div>
       )}
       {foot && <div className="stat-foot">{foot}</div>}

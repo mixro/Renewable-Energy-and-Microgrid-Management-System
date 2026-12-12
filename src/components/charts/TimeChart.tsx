@@ -154,13 +154,13 @@ export function TimeChart<T extends { t: number }>({
             <ReferenceLine
               key={`x${i}`}
               x={r.x}
-              stroke="#7d8aa6"
+              stroke="var(--st-idle)"
               strokeDasharray="3 3"
               label={r.label ? { value: r.label, fill: CHART.text, fontSize: 10, position: 'insideTopLeft' } : undefined}
             />
           ))}
           <Tooltip
-            cursor={{ stroke: '#7d8aa6', strokeWidth: 1, strokeDasharray: '3 3' }}
+            cursor={{ stroke: 'var(--st-idle)', strokeWidth: 1, strokeDasharray: '3 3' }}
             content={(p) => (
               <ChartTooltip
                 active={p.active}
@@ -189,7 +189,7 @@ export function TimeChart<T extends { t: number }>({
                 isAnimationActive={false}
                 connectNulls
                 dot={false}
-                activeDot={{ r: 4, stroke: '#0f172a', strokeWidth: 2 }}
+                activeDot={{ r: 4, stroke: 'var(--surface-1)', strokeWidth: 2 }}
               />
             ) : (
               <Line
@@ -203,7 +203,7 @@ export function TimeChart<T extends { t: number }>({
                 isAnimationActive={false}
                 connectNulls
                 dot={false}
-                activeDot={{ r: 4, stroke: '#0f172a', strokeWidth: 2 }}
+                activeDot={{ r: 4, stroke: 'var(--surface-1)', strokeWidth: 2 }}
               />
             ),
           )}

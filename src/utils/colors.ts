@@ -1,11 +1,11 @@
 /** Source colours (mirror the CSS custom properties for use in SVG/charts). */
 export const SOURCE_COLORS = {
-  pv: '#d28e05',
-  wind: '#00a888',
-  battery: '#9887ef',
-  diesel: '#e76624',
-  grid: '#338ced',
-  load: '#c9d3e6',
+  pv: 'var(--c-pv)',
+  wind: 'var(--c-wind)',
+  battery: 'var(--c-battery)',
+  diesel: 'var(--c-diesel)',
+  grid: 'var(--c-grid)',
+  load: 'var(--c-load)',
 } as const;
 
 export type SourceKey = keyof typeof SOURCE_COLORS;
@@ -20,7 +20,7 @@ export const SOURCE_LABELS: Record<SourceKey, string> = {
 };
 
 export const CHART = {
-  grid: '#1c2843',
-  axis: '#5d6d8f',
-  text: '#9aa8c3',
+  grid: 'var(--chart-grid)',
+  axis: 'var(--chart-axis)',
+  text: 'var(--chart-text)',
 } as const;

@@ -1,6 +1,6 @@
 /* ───────── card ───────── */
 .card {
-  background: linear-gradient(180deg, var(--surface-1), rgba(15, 23, 42, 0.92));
+  background: linear-gradient(180deg, var(--surface-1), var(--card-bg-end));
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
@@ -173,7 +173,7 @@
 }
 .btn:hover {
   background: var(--surface-3);
-  border-color: #3c5180;
+  border-color: var(--border-hover);
 }
 .btn:active {
   transform: translateY(1px);
@@ -400,14 +400,14 @@ table.data th {
 }
 table.data td {
   padding: 11px 14px;
-  border-bottom: 1px solid rgba(34, 48, 77, 0.6);
+  border-bottom: 1px solid var(--row-line);
   white-space: nowrap;
 }
 table.data tr:last-child td {
   border-bottom: 0;
 }
 table.data tr:hover td {
-  background: rgba(27, 39, 66, 0.45);
+  background: var(--row-hover);
 }
 table.data td.num,
 table.data th.num {
@@ -440,7 +440,7 @@ table.data th.num {
 
 /* ───────── tooltip (charts) ───────── */
 .tt {
-  background: rgba(11, 18, 34, 0.96);
+  background: var(--tooltip-bg);
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   padding: 10px 12px;
@@ -482,7 +482,7 @@ table.data th.num {
   gap: 10px;
   align-items: start;
   padding: 9px var(--sp-5);
-  border-bottom: 1px solid rgba(34, 48, 77, 0.55);
+  border-bottom: 1px solid var(--row-line);
   font-size: 12.5px;
   animation: fadein 0.35s var(--ease);
 }

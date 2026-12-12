@@ -66,32 +66,32 @@ function Rows({ items }: { items: [string, ReactNode][] }) {
   );
 }
 
-function Ring({ value, size = 70 }: { value: number; size?: number }) {
+function Ring({ value, size = 62 }: { value: number; size?: number }) {
   const r = size / 2 - 7;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, value));
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label={`Self-sufficiency ${pct(v)}`}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={7} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--iso-track)" strokeWidth={7} />
       <circle
         cx={size / 2}
         cy={size / 2}
         r={r}
         fill="none"
-        stroke="#2dd4bf"
+        stroke="var(--iso-teal)"
         strokeWidth={7}
         strokeLinecap="round"
         strokeDasharray={`${c * v} ${c}`}
         transform={`rotate(-90 ${size / 2} ${size / 2})`}
         style={{
           transition: 'stroke-dasharray 0.6s ease',
-          filter: 'drop-shadow(0 0 4px rgba(45,212,191,0.6))',
+          filter: 'drop-shadow(0 0 4px var(--iso-glow))',
         }}
       />
-      <text x="50%" y="47%" textAnchor="middle" fill="#e6edf7" fontSize="15" fontWeight="600" fontFamily="var(--font-mono)">
+      <text x="50%" y="47%" textAnchor="middle" fill="var(--text-primary)" fontSize="15" fontWeight="600" fontFamily="var(--font-mono)">
         {Math.round(v * 100)}%
       </text>
-      <text x="50%" y="64%" textAnchor="middle" fill="#8ea0b8" fontSize="6.5" letterSpacing="0.04em">
+      <text x="50%" y="64%" textAnchor="middle" fill="var(--iso-muted)" fontSize="6.5" letterSpacing="0.04em">
         SELF-SUPPLY
       </text>
     </svg>
@@ -293,7 +293,7 @@ export function IsoPlantView({ s }: { s: SimState }) {
             >
               <div className="eyebrow">OPERATING MODE</div>
               <div className="iso-ctrl-mode">
-                {modeText} · <span style={{ color: '#5eead4' }}>{formText}</span>
+                {modeText} · <span style={{ color: 'var(--iso-teal-text)' }}>{formText}</span>
               </div>
               <div className="iso-ring-row">
                 <Ring value={selfSuff} />

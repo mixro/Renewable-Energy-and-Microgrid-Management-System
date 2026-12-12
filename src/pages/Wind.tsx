@@ -60,7 +60,7 @@ export default function Wind() {
             refLines={[
               { y: t0.cutIn, label: 'cut-in' },
               { y: t0.ratedSpeed, label: 'rated' },
-              { y: t0.cutOut, label: 'cut-out', color: '#f2545b' },
+              { y: t0.cutOut, label: 'cut-out', color: 'var(--st-crit)' },
             ]}
             series={[{ key: 'windSpeed', label: 'Wind speed', color: W, type: 'area', fillOpacity: 0.15 }]}
           />

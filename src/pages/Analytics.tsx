@@ -73,7 +73,7 @@ function DailyEnergyChart({ result }: { result: BacktestResult }) {
               dataKey={s.key}
               stackId="e"
               fill={s.color}
-              stroke="#0f172a"
+              stroke="var(--surface-1)"
               strokeWidth={2}
               isAnimationActive={false}
               radius={i === SERIES.length - 1 ? [4, 4, 0, 0] : 0}

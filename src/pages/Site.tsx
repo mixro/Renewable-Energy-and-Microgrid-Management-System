@@ -39,7 +39,7 @@ export default function Site() {
       </Card>
       <div className="grid cols-4">
         <Stat label="Irradiance" icon={<Sun size={14} />} color={SOURCE_COLORS.pv} value={fmt(s.weather.irradiance)} unit="W/m²" foot={`Clear sky ${fmt(s.weather.clearSky)} W/m²`} />
-        <Stat label="Cloud cover" icon={<Cloud size={14} />} color="#9aa8c3" value={fmt(s.weather.cloudCover * 100)} unit="%" foot={`Ambient ${s.weather.ambientTemp.toFixed(1)} °C`} />
+        <Stat label="Cloud cover" icon={<Cloud size={14} />} color="var(--text-secondary)" value={fmt(s.weather.cloudCover * 100)} unit="%" foot={`Ambient ${s.weather.ambientTemp.toFixed(1)} °C`} />
         <Stat label="Wind" icon={<Wind size={14} />} color={SOURCE_COLORS.wind} value={s.weather.windSpeed.toFixed(1)} unit="m/s" foot={`Rotors at ${fmt(s.turbines[0].rotorRpm, 1)} rpm`} />
         <Stat label="Storage" icon={<BatteryCharging size={14} />} color={SOURCE_COLORS.battery} value={(s.batteries[0].soc * 100).toFixed(1)} unit="%" foot={`${s.batteries[0].mode} ${fmt(Math.abs(s.batteries[0].powerKW))} kW`} />
       </div>

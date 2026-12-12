@@ -7,8 +7,8 @@ body::before {
   inset: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(99, 130, 190, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(99, 130, 190, 0.045) 1px, transparent 1px);
+    linear-gradient(var(--bg-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid-line) 1px, transparent 1px);
   background-size: 32px 32px;
   mask-image: radial-gradient(ellipse at 60% 0%, #000 20%, transparent 75%);
   z-index: 0;
@@ -126,11 +126,11 @@ body::before {
 .card {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent 40%),
-    linear-gradient(180deg, var(--surface-1), rgba(13, 20, 38, 0.96));
+    linear-gradient(180deg, var(--surface-1), var(--card-bg-end));
   transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
 .card:hover {
-  border-color: #2b3c62;
+  border-color: var(--border-hover);
 }
 .card-head {
   padding-top: 18px;
@@ -235,7 +235,7 @@ body::before {
   right: 0;
   top: 44px;
   width: min(420px, 92vw);
-  background: #0d1528;
+  background: var(--popover-bg);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.85);
@@ -325,7 +325,7 @@ body::before {
 
 /* tables */
 table.data th {
-  background: rgba(11, 18, 34, 0.5);
+  background: var(--th-bg);
 }
 
 /* page skeleton while a route chunk loads */

@@ -180,7 +180,7 @@ h4 {
   align-items: center;
   gap: var(--sp-4);
   padding: 0 var(--sp-6);
-  background: rgba(7, 12, 24, 0.82);
+  background: var(--topbar-bg);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }

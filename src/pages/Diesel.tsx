@@ -70,7 +70,7 @@ export default function Diesel() {
                     {fmt(d.fuelL)} / {fmt(d.tankL)} L
                   </span>
                 </div>
-                <Meter value={d.fuelL / d.tankL} color={d.fuelL / d.tankL < 0.2 ? '#f2545b' : '#7d8aa6'} label="Fuel level" />
+                <Meter value={d.fuelL / d.tankL} color={d.fuelL / d.tankL < 0.2 ? 'var(--st-crit)' : 'var(--st-idle)'} label="Fuel level" />
               </div>
               <dl className="kv">
                 <dt>Fuel rate</dt>

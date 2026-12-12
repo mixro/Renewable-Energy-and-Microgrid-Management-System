@@ -14,7 +14,7 @@ import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt } from '@/utils/format';
 
 const CLASS_TONE: Record<LoadClass, Tone> = { critical: 'crit', essential: 'info', deferrable: 'idle' };
-const CLASS_COLOR: Record<LoadClass, string> = { critical: '#338ced', essential: '#00a888', deferrable: '#d28e05' };
+const CLASS_COLOR: Record<LoadClass, string> = { critical: 'var(--c-grid)', essential: 'var(--c-wind)', deferrable: 'var(--c-pv)' };
 
 export default function Loads() {
   const { state: s, history, update } = useSim();
@@ -43,7 +43,7 @@ export default function Loads() {
       <div className="grid cols-5">
         <Stat label="Total demand" icon={<Activity size={14} />} color={SOURCE_COLORS.load} value={fmt(s.flows.demand)} unit="kW" foot={`Load factor ×${s.overrides.loadMultiplier.toFixed(2)}`} />
         <Stat label="Served" icon={<ShieldCheck size={14} />} color="var(--st-good)" value={fmt(s.flows.load)} unit="kW" foot={`${fmt((s.flows.load / Math.max(1, s.flows.demand)) * 100)} % of demand`} />
-        <Stat label="Critical supply" icon={<HeartPulse size={14} />} color="#338ced" value={fmt(critServed * 100)} unit="%" foot="Hospital and water pumping" />
+        <Stat label="Critical supply" icon={<HeartPulse size={14} />} color="var(--c-grid)" value={fmt(critServed * 100)} unit="%" foot="Hospital and water pumping" />
         <Stat label="Feeders shed" icon={<AlertTriangle size={14} />} color={shed.length ? 'var(--st-warn)' : 'var(--st-good)'} value={shed.length} foot={shed.length ? shed.map((f) => f.name.split(' ')[0]).join(', ') : 'None'} />
         <Stat label="Unserved today" icon={<Layers size={14} />} color="var(--st-crit)" value={fmt(s.today.unserved)} unit="kWh" foot="Energy not supplied (ENS)" />
       </div>
@@ -98,7 +98,7 @@ export default function Loads() {
           <div className="stack">
             <Legend
               items={[
-                { label: 'Demand', color: '#7d8aa6', line: true, dashed: true },
+                { label: 'Demand', color: 'var(--st-idle)', line: true, dashed: true },
                 { label: 'Served', color: SOURCE_COLORS.load },
               ]}
             />
@@ -108,7 +108,7 @@ export default function Loads() {
               height={240}
               series={[
                 { key: 'load', label: 'Served', color: SOURCE_COLORS.load, type: 'area', fillOpacity: 0.12 },
-                { key: 'demand', label: 'Demand', color: '#7d8aa6', dashed: true, width: 1.5 },
+                { key: 'demand', label: 'Demand', color: 'var(--st-idle)', dashed: true, width: 1.5 },
               ]}
             />
           </div>

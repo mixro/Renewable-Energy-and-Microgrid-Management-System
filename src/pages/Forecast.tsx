@@ -12,7 +12,7 @@ import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt, money } from '@/utils/format';
 
 const HORIZONS = ['24 h', '48 h'] as const;
-const ACTUAL = '#e8edf7';
+const ACTUAL = 'var(--text-primary)';
 
 const xDay = (t: number) => `${dayIndex(t) > 0 ? `D${dayIndex(t) + 1} ` : ''}${formatClock(t)}`;
 
@@ -128,8 +128,8 @@ export default function Forecast() {
             <Legend
               items={[
                 { label: 'Actual load', color: ACTUAL, line: true },
-                { label: 'Load P50', color: '#9aa8c3', line: true, dashed: true },
-                { label: 'Load P10–P90', color: '#9aa8c3' },
+                { label: 'Load P50', color: 'var(--text-secondary)', line: true, dashed: true },
+                { label: 'Load P10–P90', color: 'var(--text-secondary)' },
                 { label: 'Net load', color: SOURCE_COLORS.grid, line: true },
               ]}
             />
@@ -141,8 +141,8 @@ export default function Forecast() {
               refX={now}
               refLines={[{ y: 0 }]}
               series={[
-                { key: 'loadBand', label: 'P10–P90', color: '#9aa8c3', type: 'area', fillOpacity: 0.15, width: 0 },
-                { key: 'load', label: 'Load forecast', color: '#9aa8c3', dashed: true },
+                { key: 'loadBand', label: 'P10–P90', color: 'var(--text-secondary)', type: 'area', fillOpacity: 0.15, width: 0 },
+                { key: 'load', label: 'Load forecast', color: 'var(--text-secondary)', dashed: true },
                 { key: 'net', label: 'Net load', color: SOURCE_COLORS.grid },
                 { key: 'actualLoad', label: 'Actual load', color: ACTUAL, width: 1.6 },
               ]}
@@ -164,7 +164,7 @@ export default function Forecast() {
               yDomain={[0, 100]}
               xFormatter={xDay}
               refX={now}
-              refLines={[{ y: s.controls.reserveSoc * 100, label: 'reserve', color: '#f0b429' }]}
+              refLines={[{ y: s.controls.reserveSoc * 100, label: 'reserve', color: 'var(--st-warn)' }]}
               series={[
                 { key: 'soc', label: 'Projected', color: SOURCE_COLORS.battery, dashed: true },
                 { key: 'actualSoc', label: 'Actual', color: ACTUAL, width: 1.6 },
@@ -218,8 +218,8 @@ export default function Forecast() {
               items={[
                 { label: 'Measured PV', color: ACTUAL, line: true },
                 { label: 'Day-ahead PV', color: SOURCE_COLORS.pv, line: true, dashed: true },
-                { label: 'Measured load', color: '#7d8aa6', line: true },
-                { label: 'Day-ahead load', color: '#7d8aa6', line: true, dashed: true },
+                { label: 'Measured load', color: 'var(--st-idle)', line: true },
+                { label: 'Day-ahead load', color: 'var(--st-idle)', line: true, dashed: true },
               ]}
             />
             <TimeChart
@@ -231,8 +231,8 @@ export default function Forecast() {
                 { key: 'band', label: 'PV P10–P90', color: SOURCE_COLORS.pv, type: 'area', fillOpacity: 0.12, width: 0, hideInTooltip: true },
                 { key: 'fPv', label: 'Day-ahead PV', color: SOURCE_COLORS.pv, dashed: true },
                 { key: 'aPv', label: 'Measured PV', color: ACTUAL, width: 1.6 },
-                { key: 'fLoad', label: 'Day-ahead load', color: '#7d8aa6', dashed: true },
-                { key: 'aLoad', label: 'Measured load', color: '#7d8aa6', width: 1.6 },
+                { key: 'fLoad', label: 'Day-ahead load', color: 'var(--st-idle)', dashed: true },
+                { key: 'aLoad', label: 'Measured load', color: 'var(--st-idle)', width: 1.6 },
               ]}
             />
           </div>

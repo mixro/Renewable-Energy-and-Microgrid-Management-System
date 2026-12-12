@@ -45,7 +45,7 @@ export function XYChart({ data, color, xLabel, yLabel, xUnit = '', yUnit = '', p
           />
           <Tooltip
             isAnimationActive={false}
-            cursor={{ stroke: '#7d8aa6', strokeDasharray: '3 3' }}
+            cursor={{ stroke: 'var(--st-idle)', strokeDasharray: '3 3' }}
             content={({ active, payload, label }) =>
               active && payload?.length ? (
                 <div className="tt">
@@ -69,8 +69,8 @@ export function XYChart({ data, color, xLabel, yLabel, xUnit = '', yUnit = '', p
               x={p.x}
               y={p.y}
               r={6}
-              fill={p.color ?? '#fff'}
-              stroke="#0f172a"
+              fill={p.color ?? 'var(--text-primary)'}
+              stroke="var(--surface-1)"
               strokeWidth={2}
               label={{ value: p.label, position: (['top', 'bottom', 'right'] as const)[i % 3], fill: CHART.text, fontSize: 10 }}
             />

@@ -1,0 +1,54 @@
+:root[data-theme='light'] .btn.primary {
+  color: #fff;
+}
+:root[data-theme='light'] .btn.primary:hover {
+  background: #1764b8;
+}
+:root[data-theme='light'] .btn.danger {
+  color: #b42830;
+}
+:root[data-theme='light'] .btn.success {
+  color: #17794a;
+}
+:root[data-theme='light'] .banner.crit {
+  color: #8f1d24;
+}
+:root[data-theme='light'] .banner.warn {
+  color: #7a5200;
+}
+:root[data-theme='light'] .banner.info {
+  color: #1d4f9c;
+}
+:root[data-theme='light'] .segmented button.on {
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
+}
+:root[data-theme='light'] .card {
+  box-shadow: var(--shadow-1);
+}
+:root[data-theme='light'] .alarm-pop {
+  box-shadow: 0 24px 60px -20px rgba(16, 24, 40, 0.3);
+}
+
+/* the site twin is a sky/landscape scene lit by the simulated time of day;
+   it keeps its own night-sky palette in both themes */
+:root[data-theme='light'] svg.site {
+  --text-primary: #e8edf7;
+  --text-secondary: #9aa8c3;
+  --text-muted: #67779a;
+  --border: #22304d;
+  --border-strong: #31436a;
+  --tooltip-bg: rgba(9, 15, 29, 0.88);
+  --bg-1: #0b1222;
+  --bus-idle: #5f7fb8;
+  --c-pv: #d28e05;
+  --c-wind: #00a888;
+  --c-battery: #9887ef;
+  --c-diesel: #e76624;
+  --c-grid: #338ced;
+  --c-load: #c9d3e6;
+  --st-good: #2fbf71;
+  --st-warn: #f0b429;
+  --st-crit: #f2545b;
+  --st-idle: #7d8aa6;
+}

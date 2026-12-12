@@ -36,7 +36,7 @@ const ICONS: Record<ScenarioIcon, { icon: LucideIcon; color: string }> = {
   outage: { icon: PlugZap, color: SOURCE_COLORS.grid },
   diesel: { icon: Fuel, color: SOURCE_COLORS.diesel },
   storm: { icon: CloudLightning, color: SOURCE_COLORS.wind },
-  blackstart: { icon: Power, color: '#f2545b' },
+  blackstart: { icon: Power, color: 'var(--st-crit)' },
 };
 
 const speedText = (v: number) => (v === 60 ? '1 min/s' : v === 300 ? '5 min/s' : '15 min/s');

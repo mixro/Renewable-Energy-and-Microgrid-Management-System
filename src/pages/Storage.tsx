@@ -39,7 +39,7 @@ export default function Storage() {
               value={b.soc}
               display={`${(b.soc * 100).toFixed(1)}%`}
               label="State of charge"
-              color={b.soc < s.controls.reserveSoc ? '#f0b429' : B}
+              color={b.soc < s.controls.reserveSoc ? 'var(--st-warn)' : B}
               marker={s.controls.reserveSoc}
               size={230}
             />
@@ -70,8 +70,8 @@ export default function Storage() {
             yDomain={[0, 100]}
             refLines={[
               { y: b.socMax * 100, label: 'max' },
-              { y: s.controls.reserveSoc * 100, label: 'reserve', color: '#f0b429' },
-              { y: b.socMin * 100, label: 'min', color: '#f2545b' },
+              { y: s.controls.reserveSoc * 100, label: 'reserve', color: 'var(--st-warn)' },
+              { y: b.socMin * 100, label: 'min', color: 'var(--st-crit)' },
             ]}
             series={[{ key: 'soc', label: 'SoC', color: B, type: 'area', fillOpacity: 0.2 }]}
           />
@@ -104,7 +104,7 @@ export default function Storage() {
               max={90}
               step={5}
               display={`${Math.round(s.controls.reserveSoc * 100)} %`}
-              color="#f0b429"
+              color="var(--st-warn)"
               onChange={(v) => update(setControl('reserveSoc', v / 100))}
             />
             <ToggleRow

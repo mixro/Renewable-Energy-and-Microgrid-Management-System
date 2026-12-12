@@ -5,12 +5,12 @@
   font-family: var(--font-sans);
 }
 .sld .wire {
-  stroke: #2a3a5e;
+  stroke: var(--border-strong);
   stroke-width: 3;
   fill: none;
 }
 .sld .wire.dead {
-  stroke: #232c40;
+  stroke: var(--border);
   stroke-dasharray: 3 5;
 }
 .sld .flow {
@@ -39,24 +39,24 @@
   cursor: pointer;
 }
 .sld .node-bg {
-  fill: #121c33;
-  stroke: #2a3a5e;
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
   stroke-width: 1;
   transition: stroke 0.2s;
 }
 .sld .node.link:hover .node-bg,
 .sld .node.link:focus .node-bg {
-  stroke: #4b6aa5;
+  stroke: var(--bus-idle);
   outline: none;
 }
 .sld .node:focus {
   outline: none;
 }
 .sld .node.off .node-bg {
-  fill: #0e1628;
+  fill: var(--surface-1);
 }
 .sld .node.alert .node-bg {
-  stroke: #f2545b;
+  stroke: var(--st-crit);
   stroke-width: 1.5;
   animation: sld-alert 1.4s ease-in-out infinite;
 }
@@ -66,64 +66,64 @@
   }
 }
 .sld .node-title {
-  fill: #9aa8c3;
+  fill: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
 }
 .sld .node-value {
-  fill: #e8edf7;
+  fill: var(--text-primary);
   font-family: var(--font-mono);
   font-size: 17px;
   font-weight: 600;
 }
 .sld .node-sub {
-  fill: #67779a;
+  fill: var(--text-muted);
   font-size: 10.5px;
 }
 .sld .tag {
-  fill: #67779a;
+  fill: var(--text-muted);
   font-size: 10px;
   font-family: var(--font-mono);
 }
 .sld .sym {
-  fill: #9aa8c3;
+  fill: var(--text-secondary);
   font-size: 10px;
   font-family: var(--font-mono);
 }
 .sld .breaker rect {
-  fill: #0f172a;
+  fill: var(--surface-1);
   stroke-width: 1.5;
 }
 .sld .breaker.closed rect {
-  stroke: #2fbf71;
+  stroke: var(--st-good);
 }
 .sld .breaker.closed line {
-  stroke: #2fbf71;
+  stroke: var(--st-good);
   stroke-width: 2.5;
 }
 .sld .breaker.open rect {
-  stroke: #f2545b;
+  stroke: var(--st-crit);
 }
 .sld .breaker.open line {
-  stroke: #f2545b;
+  stroke: var(--st-crit);
   stroke-width: 2.5;
 }
 .sld .xfmr circle {
-  fill: #0f172a;
-  stroke: #9aa8c3;
+  fill: var(--surface-1);
+  stroke: var(--text-secondary);
   stroke-width: 1.5;
 }
 .sld .conv rect {
-  fill: #0f172a;
-  stroke: #9aa8c3;
+  fill: var(--surface-1);
+  stroke: var(--text-secondary);
   stroke-width: 1.5;
 }
 .sld .conv line {
-  stroke: #9aa8c3;
+  stroke: var(--text-secondary);
   stroke-width: 1;
 }
 .sld .bus-label {
-  fill: #67779a;
+  fill: var(--text-muted);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -131,27 +131,27 @@
 .sld .bus-label.mono {
   font-family: var(--font-mono);
   letter-spacing: 0;
-  fill: #9aa8c3;
+  fill: var(--text-secondary);
 }
 .sld .bus.islanded rect,
 .sld .bus.blackout rect {
   animation: sld-alert 1.8s ease-in-out infinite;
 }
 .sld .soc-shell {
-  fill: #0b1222;
-  stroke: #31436a;
+  fill: var(--bg-1);
+  stroke: var(--border-strong);
 }
 .sld .curtail {
-  fill: rgba(240, 180, 41, 0.14);
+  fill: var(--st-warn-bg);
   stroke: rgba(240, 180, 41, 0.5);
 }
 .sld .curtail-text {
-  fill: #f0b429;
+  fill: var(--st-warn);
   font-size: 10.5px;
   font-weight: 600;
 }
 .sld .mode-label {
-  fill: #9aa8c3;
+  fill: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;

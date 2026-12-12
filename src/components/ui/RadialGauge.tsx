@@ -17,7 +17,7 @@ export function RadialGauge({ value, label, display, color, marker, size = 200 }
   return (
     <svg viewBox="0 0 200 190" width={size} height={(size * 190) / 200} role="img" aria-label={`${label} ${display}`}>
       <g transform="translate(100,100)">
-        <circle r={r} fill="none" stroke="#1b2742" strokeWidth={14} strokeDasharray={`${arc} ${c}`} transform="rotate(135)" strokeLinecap="round" />
+        <circle r={r} fill="none" stroke="var(--surface-3)" strokeWidth={14} strokeDasharray={`${arc} ${c}`} transform="rotate(135)" strokeLinecap="round" />
         <circle
           r={r}
           fill="none"
@@ -34,15 +34,15 @@ export function RadialGauge({ value, label, display, color, marker, size = 200 }
             y1={Math.sin(angle(marker)) * (r - 12)}
             x2={Math.cos(angle(marker)) * (r + 12)}
             y2={Math.sin(angle(marker)) * (r + 12)}
-            stroke="#f0b429"
+            stroke="var(--st-warn)"
             strokeWidth={3}
             strokeLinecap="round"
           />
         )}
-        <text textAnchor="middle" y={8} fill="#e8edf7" fontFamily="var(--font-mono)" fontSize={34} fontWeight={600}>
+        <text textAnchor="middle" y={8} fill="var(--text-primary)" fontFamily="var(--font-mono)" fontSize={34} fontWeight={600}>
           {display}
         </text>
-        <text textAnchor="middle" y={32} fill="#9aa8c3" fontSize={12} fontWeight={600} letterSpacing="0.08em">
+        <text textAnchor="middle" y={32} fill="var(--text-secondary)" fontSize={12} fontWeight={600} letterSpacing="0.08em">
           {label.toUpperCase()}
         </text>
       </g>

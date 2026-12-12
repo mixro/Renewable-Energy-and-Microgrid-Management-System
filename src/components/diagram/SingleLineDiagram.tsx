@@ -164,12 +164,12 @@ export function SingleLineDiagram({ s }: { s: SimState }) {
   const startingDg = s.diesels.some((d) => d.state === 'starting');
   const busColor =
     s.bus.mode === 'blackout'
-      ? '#f2545b'
+      ? 'var(--st-crit)'
       : s.bus.mode === 'islanded'
         ? s.bus.formingSource === 'diesel'
           ? SOURCE_COLORS.diesel
           : SOURCE_COLORS.battery
-        : '#5f7fb8';
+        : 'var(--bus-idle)';
   const pvKWp = s.pvArrays.reduce((a, p) => a + p.ratedKWp, 0);
   const windKW = s.turbines.reduce((a, t) => a + t.ratedKW, 0);
   const gridX = 110;
@@ -187,7 +187,7 @@ export function SingleLineDiagram({ s }: { s: SimState }) {
     <svg viewBox="20 52 960 466" className="sld" role="img" aria-label="Single-line diagram of the microgrid with live power flows">
       <defs>
         <pattern id="hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#f2545b" strokeWidth="2" opacity="0.5" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="var(--st-crit)" strokeWidth="2" opacity="0.5" />
         </pattern>
       </defs>
 
@@ -304,7 +304,7 @@ export function SingleLineDiagram({ s }: { s: SimState }) {
           width={16}
           height={46 * b.soc}
           rx={2}
-          fill={b.soc < s.controls.reserveSoc ? '#f0b429' : SOURCE_COLORS.battery}
+          fill={b.soc < s.controls.reserveSoc ? 'var(--st-warn)' : SOURCE_COLORS.battery}
         />
       </g>
 

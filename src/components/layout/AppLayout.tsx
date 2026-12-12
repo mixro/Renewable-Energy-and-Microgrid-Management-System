@@ -1,4 +1,5 @@
 import { ChevronRight, Menu } from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
 import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { SITE } from '@/sim/config';
@@ -35,6 +36,7 @@ export function AppLayout() {
           </nav>
           <div className="spacer" />
           <SimControls />
+          <ThemeToggle />
           <AlarmCenter />
         </header>
         <Suspense

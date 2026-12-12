@@ -98,11 +98,11 @@ export default function Grid() {
             yDomain={[48.4, 50.6]}
             xFormatter={(t) => `#${t}`}
             refLines={[
-              { y: 50.5, color: '#f2545b' },
+              { y: 50.5, color: 'var(--st-crit)' },
               { y: 50 },
-              { y: 49.5, color: '#f2545b', label: 'UF trip band' },
+              { y: 49.5, color: 'var(--st-crit)', label: 'UF trip band' },
             ]}
-            series={[{ key: 'frequency', label: 'Frequency', color: '#2fbf71', width: 1.8 }]}
+            series={[{ key: 'frequency', label: 'Frequency', color: 'var(--st-good)', width: 1.8 }]}
           />
         </Card>
       </div>
@@ -128,7 +128,7 @@ export default function Grid() {
                   {String(h).padStart(2, '0')}:00
                 </span>
                 <div style={{ flex: 1 }}>
-                  <Meter value={v / 0.3} color={Math.floor(hour) === h ? '#3fa7f5' : '#31436a'} label={`tariff ${h}h`} />
+                  <Meter value={v / 0.3} color={Math.floor(hour) === h ? 'var(--accent)' : 'var(--border-strong)'} label={`tariff ${h}h`} />
                 </div>
                 <span className="mono xs" style={{ width: 42, textAlign: 'right' }}>
                   ${v.toFixed(2)}
@@ -171,7 +171,7 @@ export default function Grid() {
                   <td>
                     <div className="row">
                       <div style={{ flex: 1 }}>
-                        <Meter value={tx.loadingPct / 100} color={tx.loadingPct > 90 ? '#f2545b' : tx.loadingPct > 70 ? '#f0b429' : G} label="loading" />
+                        <Meter value={tx.loadingPct / 100} color={tx.loadingPct > 90 ? 'var(--st-crit)' : tx.loadingPct > 70 ? 'var(--st-warn)' : G} label="loading" />
                       </div>
                       <span className="mono xs" style={{ width: 38, textAlign: 'right' }}>
                         {fmt(tx.loadingPct)}%

@@ -25,7 +25,7 @@ const iso = ([x, y, z]: P3): [number, number] => [OX + (x - y) * KX, OY + (x + y
 const pts = (ps: P3[]) => ps.map((p) => iso(p).map((v) => v.toFixed(1)).join(',')).join(' ');
 
 const SLAB_H = 0.32;
-const TEAL = '#2dd4bf';
+const TEAL = 'var(--iso-teal)';
 
 interface BoxProps {
   x: number;
@@ -42,7 +42,7 @@ interface BoxProps {
 }
 
 /** Axis-aligned box: draws the three faces visible from the camera. */
-function Box({ x, y, z = 0, w, d, h, top, left, right, stroke = 'rgba(255,255,255,0.06)', className }: BoxProps) {
+function Box({ x, y, z = 0, w, d, h, top, left, right, stroke = 'var(--iso-edge)', className }: BoxProps) {
   const t: P3[] = [
     [x, y, z + h],
     [x + w, y, z + h],
@@ -82,8 +82,8 @@ function Slab({ cx, cy, size = 4.4, active, children, onClick, label, hid }: { c
   ];
   return (
     <g className="iso-slab" onClick={onClick} role="link" aria-label={label} data-hover={hid}>
-      <Box x={x} y={y} w={size} d={size} h={SLAB_H} top="#1a2230" left="#0f141c" right="#131a24" />
-      <polygon points={pts(rim)} fill="none" stroke={active ? TEAL : '#2a3546'} strokeWidth={active ? 1.4 : 1} opacity={active ? 0.75 : 0.6} />
+      <Box x={x} y={y} w={size} d={size} h={SLAB_H} top="var(--iso-slab-top)" left="var(--iso-slab-left)" right="var(--iso-slab-right)" />
+      <polygon points={pts(rim)} fill="none" stroke={active ? TEAL : 'var(--iso-rim)'} strokeWidth={active ? 1.4 : 1} opacity={active ? 0.75 : 0.6} />
       {children}
     </g>
   );
@@ -121,13 +121,13 @@ function IsoTurbine({ x, y, rpm }: { x: number; y: number; rpm: number }) {
   const rotor = useRotor<SVGGElement>(rpm, (el, deg) => el.setAttribute('transform', `rotate(${deg.toFixed(2)})`));
   return (
     <g>
-      <ellipse cx={bx} cy={by} rx={10} ry={5} fill="#0b1018" opacity={0.6} />
-      <path d={`M${bx - 4},${by} L${bx - 1.6},${top} L${bx + 1.6},${top} L${bx + 4},${by} Z`} fill="#cfd7e3" />
-      <rect x={bx - 6} y={top - 5} width={12} height={9} rx={3} fill="#e6ebf2" />
+      <ellipse cx={bx} cy={by} rx={10} ry={5} fill="var(--iso-shadow)" opacity={0.6} />
+      <path d={`M${bx - 4},${by} L${bx - 1.6},${top} L${bx + 1.6},${top} L${bx + 4},${by} Z`} fill="var(--iso-tower)" />
+      <rect x={bx - 6} y={top - 5} width={12} height={9} rx={3} fill="var(--iso-nacelle)" />
       <g transform={`translate(${bx},${top})`}>
         <g ref={rotor}>
           {[0, 120, 240].map((a) => (
-            <path key={a} d="M0,0 C3,-8 3,-44 0,-66 C-2.4,-44 -2.4,-8 0,0 Z" fill="#f1f4f8" transform={`rotate(${a})`} />
+            <path key={a} d="M0,0 C3,-8 3,-44 0,-66 C-2.4,-44 -2.4,-8 0,0 Z" fill="var(--iso-blade)" transform={`rotate(${a})`} />
           ))}
         </g>
         <circle r={4} fill={TEAL} />
@@ -149,7 +149,7 @@ function BatteryBank({ cx, cy, soc, active }: { cx: number; cy: number; soc: num
         <g key={k}>
           <Box x={x} y={y} z={SLAB_H} w={1.5} d={0.85} h={0.75} top="#d7dde6" left="#9aa5b5" right="#b9c2cf" />
           {/* state-of-charge indicator strip on the front face */}
-          <polygon points={pts([[x + 0.15, y + 0.85, SLAB_H + 0.5], [x + 1.35, y + 0.85, SLAB_H + 0.5], [x + 1.35, y + 0.85, SLAB_H + 0.58], [x + 0.15, y + 0.85, SLAB_H + 0.58]])} fill={on ? (active ? TEAL : '#9887ef') : '#4a5262'} />
+          <polygon points={pts([[x + 0.15, y + 0.85, SLAB_H + 0.5], [x + 1.35, y + 0.85, SLAB_H + 0.5], [x + 1.35, y + 0.85, SLAB_H + 0.58], [x + 0.15, y + 0.85, SLAB_H + 0.58]])} fill={on ? (active ? TEAL : '#9887ef') : 'var(--iso-off)'} />
         </g>,
       );
       k++;
@@ -182,7 +182,7 @@ function Pylon({ x, y, h = 120 }: { x: number; y: number; h?: number }) {
   const [bx, by] = iso([x, y, SLAB_H]);
   const t = by - h;
   return (
-    <g stroke="#aab4c3" strokeWidth={1.3} fill="none" opacity={0.9}>
+    <g stroke="var(--iso-pylon)" strokeWidth={1.3} fill="none" opacity={0.9}>
       <path d={`M${bx - 12},${by} L${bx - 2},${t} L${bx + 2},${t} L${bx + 12},${by}`} />
       <path d={`M${bx - 9},${by - 30} L${bx + 9},${by - 30} M${bx - 6},${by - 62} L${bx + 6},${by - 62}`} />
       <path d={`M${bx - 9},${by - 30} L${bx + 6},${by - 62} M${bx + 9},${by - 30} L${bx - 6},${by - 62}`} opacity={0.6} />
@@ -200,7 +200,7 @@ function Substation({ cx, cy, live }: { cx: number; cy: number; live: boolean })
       <Box x={cx + 0.5} y={cy + 0.3} z={SLAB_H} w={0.9} d={1.2} h={0.55} top="#c3cad5" left="#7c8696" right="#9aa4b3" />
       {[0, 1, 2].map((i) => {
         const [bx, by] = iso([cx - 0.6 + i * 0.35, cy + 0.6, SLAB_H + 0.7]);
-        return <line key={i} x1={bx} y1={by} x2={bx} y2={by - 12} stroke={live ? TEAL : '#f2545b'} strokeWidth={2} />;
+        return <line key={i} x1={bx} y1={by} x2={bx} y2={by - 12} stroke={live ? TEAL : 'var(--st-crit)'} strokeWidth={2} />;
       })}
     </g>
   );
@@ -241,8 +241,8 @@ function District({ cx, cy, litFraction, energised }: { cx: number; cy: number; 
         const windows: ReactNode[] = [];
         for (let f = 0; f < Math.floor(h / 0.35); f++) {
           const z = SLAB_H + 0.2 + f * 0.35;
-          windows.push(<polygon key={`a${f}`} points={pts([[x + 1.0, y + 0.12, z], [x + 1.0, y + 0.78, z], [x + 1.0, y + 0.78, z + 0.12], [x + 1.0, y + 0.12, z + 0.12]])} fill={on ? '#bff5ec' : '#2a3242'} opacity={on ? 0.9 : 0.6} />);
-          windows.push(<polygon key={`b${f}`} points={pts([[x + 0.12, y + 0.9, z], [x + 0.88, y + 0.9, z], [x + 0.88, y + 0.9, z + 0.12], [x + 0.12, y + 0.9, z + 0.12]])} fill={on ? '#8ee6d8' : '#232a38'} opacity={on ? 0.75 : 0.6} />);
+          windows.push(<polygon key={`a${f}`} points={pts([[x + 1.0, y + 0.12, z], [x + 1.0, y + 0.78, z], [x + 1.0, y + 0.78, z + 0.12], [x + 1.0, y + 0.12, z + 0.12]])} fill={on ? 'var(--iso-win-a)' : 'var(--iso-win-off)'} opacity={on ? 0.9 : 0.6} />);
+          windows.push(<polygon key={`b${f}`} points={pts([[x + 0.12, y + 0.9, z], [x + 0.88, y + 0.9, z], [x + 0.88, y + 0.9, z + 0.12], [x + 0.12, y + 0.9, z + 0.12]])} fill={on ? 'var(--iso-win-b)' : 'var(--iso-win-off)'} opacity={on ? 0.75 : 0.6} />);
         }
         return (
           <g key={i}>
@@ -257,16 +257,16 @@ function District({ cx, cy, litFraction, energised }: { cx: number; cy: number; 
 
 function Hub({ cx, cy, mode }: { cx: number; cy: number; mode: SimState['bus']['mode'] }) {
   const [x, y] = iso([cx, cy, 0]);
-  const col = mode === 'blackout' ? '#f2545b' : mode === 'islanded' ? '#f0b429' : TEAL;
+  const col = mode === 'blackout' ? 'var(--st-crit)' : mode === 'islanded' ? 'var(--st-warn)' : TEAL;
   return (
     <g className="iso-hub" data-hover="hub">
       <ellipse cx={x} cy={y} rx={74} ry={40} fill={col} opacity={0.12} filter="url(#isoGlow)" />
-      <ellipse cx={x} cy={y + 8} rx={52} ry={28} fill="#0e141c" />
-      <rect x={x - 52} y={y - 12} width={104} height={20} fill="#151c27" />
-      <ellipse cx={x} cy={y - 12} rx={52} ry={28} fill="#1c2532" stroke={col} strokeOpacity={0.5} />
+      <ellipse cx={x} cy={y + 8} rx={52} ry={28} fill="var(--iso-hub-1)" />
+      <rect x={x - 52} y={y - 12} width={104} height={20} fill="var(--iso-hub-2)" />
+      <ellipse cx={x} cy={y - 12} rx={52} ry={28} fill="var(--iso-hub-3)" stroke={col} strokeOpacity={0.5} />
       <ellipse cx={x} cy={y - 14} rx={34} ry={18} fill="none" stroke={col} strokeWidth={2.5} className="iso-hub-ring" />
       <g transform={`translate(${x - 14},${y - 46})`} style={{ color: col }}>
-        <circle cx={14} cy={14} r={22} fill="#0b1018" stroke={col} strokeWidth={2} />
+        <circle cx={14} cy={14} r={22} fill="var(--iso-hub-4)" stroke={col} strokeWidth={2} />
         <Zap x={2} y={2} width={24} height={24} strokeWidth={2.4} />
       </g>
     </g>
@@ -435,7 +435,7 @@ export function IsoPlant({ s }: { s: SimState }) {
           <feGaussianBlur stdDeviation="3.5" />
         </filter>
       </defs>
-      <path d={grid} stroke="#9fb4d4" strokeOpacity={0.05} strokeWidth={1} fill="none" />
+      <path d={grid} stroke="var(--iso-grid)" strokeOpacity={0.05} strokeWidth={1} fill="none" />
       {routes.map((r) => (
         <PowerLine key={r.id} r={r} />
       ))}
