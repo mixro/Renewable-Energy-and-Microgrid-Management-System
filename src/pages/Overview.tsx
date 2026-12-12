@@ -9,6 +9,7 @@ import { PowerBalanceChart } from '@/components/panels/PowerBalanceChart';
 import { EventFeed } from '@/components/panels/EventFeed';
 import { EnergyLedger } from '@/components/panels/EnergyLedger';
 import { StatusBanner } from '@/components/panels/StatusBanner';
+import { IsoPlantView } from '@/components/iso/IsoPlantView';
 import { renewableShare } from '@/sim/engine';
 import { useSim } from '@/state/SimulationContext';
 import { SOURCE_COLORS } from '@/utils/colors';
@@ -54,6 +55,7 @@ export default function Overview() {
         }
       />
       <StatusBanner />
+      <IsoPlantView s={s} />
       <div className="grid cols-6">
         <Stat
           label="Load served"
