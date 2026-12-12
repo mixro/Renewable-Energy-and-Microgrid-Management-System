@@ -71,7 +71,7 @@ function Box({ x, y, z = 0, w, d, h, top, left, right, stroke = 'rgba(255,255,25
 }
 
 /** Raised platform each asset sits on, with a glowing rim when it is active. */
-function Slab({ cx, cy, size = 4.4, active, children, onClick, label }: { cx: number; cy: number; size?: number; active: boolean; children?: ReactNode; onClick?: () => void; label: string }) {
+function Slab({ cx, cy, size = 4.4, active, children, onClick, label, hid }: { cx: number; cy: number; size?: number; active: boolean; children?: ReactNode; onClick?: () => void; label: string; hid: string }) {
   const x = cx - size / 2;
   const y = cy - size / 2;
   const rim: P3[] = [
@@ -81,7 +81,7 @@ function Slab({ cx, cy, size = 4.4, active, children, onClick, label }: { cx: nu
     [x, y + size, SLAB_H],
   ];
   return (
-    <g className="iso-slab" onClick={onClick} role="link" aria-label={label}>
+    <g className="iso-slab" onClick={onClick} role="link" aria-label={label} data-hover={hid}>
       <Box x={x} y={y} w={size} d={size} h={SLAB_H} top="#1a2230" left="#0f141c" right="#131a24" />
       <polygon points={pts(rim)} fill="none" stroke={active ? TEAL : '#2a3546'} strokeWidth={active ? 1.4 : 1} opacity={active ? 0.75 : 0.6} />
       {children}
@@ -259,7 +259,7 @@ function Hub({ cx, cy, mode }: { cx: number; cy: number; mode: SimState['bus']['
   const [x, y] = iso([cx, cy, 0]);
   const col = mode === 'blackout' ? '#f2545b' : mode === 'islanded' ? '#f0b429' : TEAL;
   return (
-    <g className="iso-hub">
+    <g className="iso-hub" data-hover="hub">
       <ellipse cx={x} cy={y} rx={74} ry={40} fill={col} opacity={0.12} filter="url(#isoGlow)" />
       <ellipse cx={x} cy={y + 8} rx={52} ry={28} fill="#0e141c" />
       <rect x={x - 52} y={y - 12} width={104} height={20} fill="#151c27" />
@@ -368,7 +368,7 @@ export function IsoPlant({ s }: { s: SimState }) {
     {
       k: L.grid[0] + L.grid[1],
       node: (
-        <Slab key="grid" cx={L.grid[0]} cy={L.grid[1]} active={s.grid.breakerClosed && Math.abs(s.grid.powerKW) > 0.5} onClick={() => nav('/grid')} label="Substation">
+        <Slab key="grid" hid="grid" cx={L.grid[0]} cy={L.grid[1]} active={s.grid.breakerClosed && Math.abs(s.grid.powerKW) > 0.5} onClick={() => nav('/grid')} label="Substation">
           <Substation cx={L.grid[0]} cy={L.grid[1]} live={s.grid.available} />
         </Slab>
       ),
@@ -376,7 +376,7 @@ export function IsoPlant({ s }: { s: SimState }) {
     {
       k: L.wind[0] + L.wind[1],
       node: (
-        <Slab key="wind" cx={L.wind[0]} cy={L.wind[1]} active={f.wind > 0.5} onClick={() => nav('/wind')} label="Wind turbines">
+        <Slab key="wind" hid="wind" cx={L.wind[0]} cy={L.wind[1]} active={f.wind > 0.5} onClick={() => nav('/wind')} label="Wind turbines">
           <IsoTurbine x={L.wind[0] - 1} y={L.wind[1] + 0.6} rpm={windRpm} />
           <IsoTurbine x={L.wind[0] + 0.9} y={L.wind[1] - 0.9} rpm={windRpm * 0.94} />
         </Slab>
@@ -385,7 +385,7 @@ export function IsoPlant({ s }: { s: SimState }) {
     {
       k: L.solar[0] + L.solar[1],
       node: (
-        <Slab key="solar" cx={L.solar[0]} cy={L.solar[1]} active={f.pv > 0.5} onClick={() => nav('/solar')} label="Solar farm">
+        <Slab key="solar" hid="solar" cx={L.solar[0]} cy={L.solar[1]} active={f.pv > 0.5} onClick={() => nav('/solar')} label="Solar farm">
           <SolarField cx={L.solar[0]} cy={L.solar[1]} level={Math.min(1, f.pv / 700)} />
         </Slab>
       ),
@@ -393,7 +393,7 @@ export function IsoPlant({ s }: { s: SimState }) {
     {
       k: L.district[0] + L.district[1],
       node: (
-        <Slab key="district" cx={L.district[0]} cy={L.district[1]} size={4.6} active={energised} onClick={() => nav('/loads')} label="Load district">
+        <Slab key="district" hid="district" cx={L.district[0]} cy={L.district[1]} size={4.6} active={energised} onClick={() => nav('/loads')} label="Load district">
           <District cx={L.district[0]} cy={L.district[1]} energised={energised} litFraction={feedersOn / s.feeders.length} />
         </Slab>
       ),
@@ -401,7 +401,7 @@ export function IsoPlant({ s }: { s: SimState }) {
     {
       k: L.diesel[0] + L.diesel[1],
       node: (
-        <Slab key="diesel" cx={L.diesel[0]} cy={L.diesel[1]} size={4} active={runningDg > 0} onClick={() => nav('/diesel')} label="Diesel gensets">
+        <Slab key="diesel" hid="diesel" cx={L.diesel[0]} cy={L.diesel[1]} size={4} active={runningDg > 0} onClick={() => nav('/diesel')} label="Diesel gensets">
           <Gensets cx={L.diesel[0]} cy={L.diesel[1]} running={runningDg} />
         </Slab>
       ),
@@ -409,7 +409,7 @@ export function IsoPlant({ s }: { s: SimState }) {
     {
       k: L.battery[0] + L.battery[1],
       node: (
-        <Slab key="battery" cx={L.battery[0]} cy={L.battery[1]} active={Math.abs(b.powerKW) > 1} onClick={() => nav('/storage')} label="Battery storage">
+        <Slab key="battery" hid="battery" cx={L.battery[0]} cy={L.battery[1]} active={Math.abs(b.powerKW) > 1} onClick={() => nav('/storage')} label="Battery storage">
           <BatteryBank cx={L.battery[0]} cy={L.battery[1]} soc={b.soc} active={b.mode === 'charging'} />
         </Slab>
       ),

@@ -258,3 +258,49 @@
 .iso-ring-row svg {
   flex-shrink: 0;
 }
+.iso-tip {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(10, 15, 23, 0.94);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.9);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.iso-tip-kind {
+  color: #5eead4;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.iso-tip-title {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 2px 0 4px;
+}
+.iso-tip p {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+.iso-tip .iso-rows {
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.iso-tip-foot {
+  margin-top: 6px;
+  font-size: 9.5px;
+  color: #6b778c;
+}
+.iso-hub {
+  cursor: help;
+}
+@media (hover: none) {
+  .iso-tip {
+    display: none;
+  }
+}

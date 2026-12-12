@@ -1,7 +1,8 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SimState } from '@/sim/types';
 import { IsoPlant } from './IsoPlant';
+import { describe, type HoverId } from './IsoTooltip';
 import './iso.css';
 
 type Tone = 'on' | 'idle' | 'warn' | 'crit';
@@ -103,7 +104,40 @@ const STRATEGY_LABEL: Record<SimState['controls']['strategy'], string> = {
   resilience: 'Resilience',
 };
 
+function HoverTip({ id, x, y, w, h, s }: { id: HoverId; x: number; y: number; w: number; h: number; s: SimState }) {
+  const tip = describe(id, s);
+  // keep the tip inside the scene: flip to the cursor's left / above near the edges
+  const TW = 280;
+  const flipX = x + 18 + TW > w;
+  const flipY = y > h * 0.55;
+  const style: CSSProperties = {
+    left: flipX ? Math.max(6, x - 18 - TW) : x + 18,
+    ...(flipY ? { bottom: h - y + 14 } : { top: y + 14 }),
+    width: TW,
+  };
+  return (
+    <div className="iso-tip" style={style} role="tooltip">
+      <div className="iso-tip-kind">{tip.kind}</div>
+      <div className="iso-tip-title">{tip.title}</div>
+      <p>{tip.text}</p>
+      <Rows items={tip.rows} />
+      <div className="iso-tip-foot">Click to open details</div>
+    </div>
+  );
+}
+
 export function IsoPlantView({ s }: { s: SimState }) {
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<{ id: HoverId; x: number; y: number; w: number; h: number } | null>(null);
+  const onMove = (e: MouseEvent) => {
+    const el = (e.target as Element).closest('[data-hover]');
+    const box = innerRef.current?.getBoundingClientRect();
+    if (!el || !box || (e.target as Element).closest('.iso-card')) {
+      if (hover) setHover(null);
+      return;
+    }
+    setHover({ id: el.getAttribute('data-hover') as HoverId, x: e.clientX - box.left, y: e.clientY - box.top, w: box.width, h: box.height });
+  };
   const f = s.flows;
   const t = s.today;
   const b = s.batteries[0];
@@ -164,8 +198,9 @@ export function IsoPlantView({ s }: { s: SimState }) {
   return (
     <section className="iso-wrap" aria-label="Plant overview">
       <div className="iso-scroll">
-        <div className="iso-inner">
+        <div className="iso-inner" ref={innerRef} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
           <IsoPlant s={s} />
+          {hover && <HoverTip {...hover} s={s} />}
           <div className="iso-col left">
             <GlassCard
               title="Wind turbines"
