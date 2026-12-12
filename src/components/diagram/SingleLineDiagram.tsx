@@ -4,6 +4,7 @@ import type { SimState } from '@/sim/types';
 import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt } from '@/utils/format';
 import './diagram.css';
+import { FlowArrow, flowDuration } from './FlowArrow';
 
 const BUS_Y = 280;
 const NODE_Y = 70;
@@ -11,10 +12,10 @@ const NODE_W = 150;
 const NODE_H = 78;
 
 /** Animated power-flow conductor. Positive power flows from (x1,y1) to (x2,y2). */
-function Flow({ x1, y1, x2, y2, power, color, energised = true }: { x1: number; y1: number; x2: number; y2: number; power: number; color: string; energised?: boolean }) {
+function Flow({ x1, y1, x2, y2, power, color, energised = true, arrowY }: { x1: number; y1: number; x2: number; y2: number; power: number; color: string; energised?: boolean; arrowY: number }) {
   const p = Math.abs(power);
   const active = energised && p > 0.5;
-  const dur = Math.max(0.45, 2.6 - p / 260);
+  const dur = flowDuration(p);
   const width = 2 + Math.min(4, p / 120);
   const d = power >= 0 ? `M${x1},${y1} L${x2},${y2}` : `M${x2},${y2} L${x1},${y1}`;
   return (
@@ -29,6 +30,7 @@ function Flow({ x1, y1, x2, y2, power, color, energised = true }: { x1: number; 
           style={{ animationDuration: `${dur}s` }}
         />
       )}
+      {active && <FlowArrow x={x1} y={arrowY} down={(power >= 0) === y2 > y1} color={color} power={p} />}
     </g>
   );
 }
@@ -190,12 +192,12 @@ export function SingleLineDiagram({ s }: { s: SimState }) {
       </defs>
 
       {/* conductors */}
-      <Flow x1={gridX} y1={NODE_Y + NODE_H} x2={gridX} y2={BUS_Y} power={s.grid.powerKW} color={SOURCE_COLORS.grid} energised={s.grid.breakerClosed} />
-      <Flow x1={pvX} y1={NODE_Y + NODE_H} x2={pvX} y2={BUS_Y} power={f.pv} color={SOURCE_COLORS.pv} energised={energised} />
-      <Flow x1={windX} y1={NODE_Y + NODE_H} x2={windX} y2={BUS_Y} power={f.wind} color={SOURCE_COLORS.wind} energised={energised} />
-      <Flow x1={dgX} y1={NODE_Y + NODE_H} x2={dgX} y2={BUS_Y} power={f.diesel} color={SOURCE_COLORS.diesel} energised={runningDg > 0} />
-      <Flow x1={bessX} y1={NODE_Y + NODE_H} x2={bessX} y2={BUS_Y} power={b.powerKW} color={SOURCE_COLORS.battery} energised={energised && b.enabled} />
-      <Flow x1={loadX} y1={BUS_Y} x2={loadX} y2={loadY} power={f.load} color={SOURCE_COLORS.load} energised={energised} />
+      <Flow x1={gridX} y1={NODE_Y + NODE_H} x2={gridX} y2={BUS_Y} power={s.grid.powerKW} color={SOURCE_COLORS.grid} energised={s.grid.breakerClosed} arrowY={262} />
+      <Flow x1={pvX} y1={NODE_Y + NODE_H} x2={pvX} y2={BUS_Y} power={f.pv} color={SOURCE_COLORS.pv} energised={energised} arrowY={244} />
+      <Flow x1={windX} y1={NODE_Y + NODE_H} x2={windX} y2={BUS_Y} power={f.wind} color={SOURCE_COLORS.wind} energised={energised} arrowY={244} />
+      <Flow x1={dgX} y1={NODE_Y + NODE_H} x2={dgX} y2={BUS_Y} power={f.diesel} color={SOURCE_COLORS.diesel} energised={runningDg > 0} arrowY={244} />
+      <Flow x1={bessX} y1={NODE_Y + NODE_H} x2={bessX} y2={BUS_Y} power={b.powerKW} color={SOURCE_COLORS.battery} energised={energised && b.enabled} arrowY={244} />
+      <Flow x1={loadX} y1={BUS_Y} x2={loadX} y2={loadY} power={f.load} color={SOURCE_COLORS.load} energised={energised} arrowY={310} />
 
       {/* equipment symbols on the conductors */}
       <TransformerSymbol x={gridX} y={186} label="TX-01 11/0.415 kV" />

@@ -117,7 +117,7 @@ export default function Overview() {
           className="span-2"
           title="Live single-line diagram"
           icon={<Workflow size={16} />}
-          subtitle="Animated conductors show the direction and magnitude of real power flow. Click equipment to drill down."
+          subtitle="Arrows show which way power is flowing on each conductor; the animated dashes speed up with more power. Click equipment to drill down."
         >
           <SingleLineDiagram s={s} />
         </Card>

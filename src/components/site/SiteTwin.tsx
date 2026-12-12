@@ -6,6 +6,7 @@ import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt } from '@/utils/format';
 import './site.css';
 import { useRotor } from './useRotor';
+import { FlowArrow, flowDuration } from '@/components/diagram/FlowArrow';
 
 const W = 1200;
 const H = 560;
@@ -43,11 +44,14 @@ function skyColors(elev: number, cloud: number): [string, string] {
 /** Underground cable with animated power flow towards (+) or away from (−) the bus. */
 function Cable({ x, y, power, color, alive = true }: { x: number; y: number; power: number; color: string; alive?: boolean }) {
   const p = Math.abs(power);
+  const active = alive && p > 0.5;
   const d = power >= 0 ? `M${x},${y} L${x},${BUS_Y}` : `M${x},${BUS_Y} L${x},${y}`;
   return (
     <g>
       <path d={`M${x},${y} L${x},${BUS_Y}`} className="st-cable" />
-      {alive && p > 0.5 && <path d={d} className="st-flow" stroke={color} strokeWidth={2 + Math.min(3, p / 150)} style={{ animationDuration: `${Math.max(0.4, 2.2 - p / 300)}s` }} />}
+      {active && <path d={d} className="st-flow" stroke={color} strokeWidth={2 + Math.min(3, p / 150)} style={{ animationDuration: `${flowDuration(p)}s` }} />}
+      {/* arrow sits in the gap between the asset and its label; + power flows down into the bus */}
+      {active && <FlowArrow x={x} y={y + 18} down={power >= 0} color={color} power={p} />}
     </g>
   );
 }
@@ -223,7 +227,7 @@ export function SiteTwin({ s }: { s: SimState }) {
           </g>
         ))}
         {pvGlow > 0.05 && <ellipse cx={450} cy={GROUND - 20} rx={160} ry={30} fill="#f2b33d" opacity={pvGlow * 0.12} filter="url(#soft)" />}
-        <Cable x={450} y={GROUND + 18} power={f.pv} color={SOURCE_COLORS.pv} alive={energised} />
+        <Cable x={450} y={GROUND + 6} power={f.pv} color={SOURCE_COLORS.pv} alive={energised} />
         <Label x={450} y={GROUND + 40} title={`Solar PV · ${fmt(s.pvArrays.reduce((a, p) => a + p.ratedKWp, 0))} kWp`} value={`${fmt(f.pv)} kW`} color={SOURCE_COLORS.pv} />
       </g>
 
@@ -243,7 +247,7 @@ export function SiteTwin({ s }: { s: SimState }) {
         <rect x={908} y={GROUND - 48 + 42 * (1 - b.soc)} width={8} height={42 * b.soc} rx={2} fill={b.soc < s.controls.reserveSoc ? '#f0b429' : SOURCE_COLORS.battery} />
         {b.mode !== 'idle' && (
           <text x={848} y={GROUND - 60} textAnchor="middle" className="st-bess-arrow" fill={SOURCE_COLORS.battery}>
-            {b.mode === 'charging' ? '▼ charging' : '▲ discharging'}
+            {b.mode === 'charging' ? '▲ charging from bus' : '▼ discharging to bus'}
           </text>
         )}
         <Cable x={848} y={GROUND} power={b.powerKW} color={SOURCE_COLORS.battery} alive={energised && b.enabled} />
