@@ -9,10 +9,10 @@ import '@/components/site/site.css';
 import './iso.css';
 
 /* ── isometric projection ─────────────────────────────────────────────── */
-// cropped tightly around the plant; cards sit in columns beside it
-const VB_X = 236;
+// plant spans x 252..1301; the side margins leave room for the overlay cards
+const VB_X = 70;
 const VB_Y = -66;
-const VB_W = 1076;
+const VB_W = 1410;
 const VB_H = 790;
 const OX = 800;
 const OY = 118;
@@ -447,7 +447,7 @@ export function IsoPlant({ s }: { s: SimState }) {
         return <circle key={k} cx={x} cy={y} r={4} fill={TEAL} className="iso-anchor" />;
       })}
       {!energised && <rect x={VB_X} y={VB_Y} width={VB_W} height={VB_H} fill="#000" opacity={0.3} />}
-      <text x={VB_X + 14} y={VB_Y + VB_H - 14} className="iso-caption">
+      <text x={VB_X + VB_W / 2} y={VB_Y + VB_H - 14} textAnchor="middle" className="iso-caption">
         {fmt(s.bus.frequency, 2)} Hz · {fmt(s.bus.voltagePu * 415)} V · main bus {s.bus.mode}
       </text>
     </svg>

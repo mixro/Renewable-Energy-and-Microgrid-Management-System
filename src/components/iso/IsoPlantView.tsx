@@ -65,7 +65,7 @@ function Rows({ items }: { items: [string, ReactNode][] }) {
   );
 }
 
-function Ring({ value, size = 84 }: { value: number; size?: number }) {
+function Ring({ value, size = 70 }: { value: number; size?: number }) {
   const r = size / 2 - 7;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, value));
@@ -87,10 +87,10 @@ function Ring({ value, size = 84 }: { value: number; size?: number }) {
           filter: 'drop-shadow(0 0 4px rgba(45,212,191,0.6))',
         }}
       />
-      <text x="50%" y="47%" textAnchor="middle" fill="#e6edf7" fontSize="19" fontWeight="600" fontFamily="var(--font-mono)">
+      <text x="50%" y="47%" textAnchor="middle" fill="#e6edf7" fontSize="15" fontWeight="600" fontFamily="var(--font-mono)">
         {Math.round(v * 100)}%
       </text>
-      <text x="50%" y="64%" textAnchor="middle" fill="#8ea0b8" fontSize="7" letterSpacing="0.08em">
+      <text x="50%" y="64%" textAnchor="middle" fill="#8ea0b8" fontSize="6.5" letterSpacing="0.04em">
         SELF-SUPPLY
       </text>
     </svg>
@@ -98,7 +98,7 @@ function Ring({ value, size = 84 }: { value: number; size?: number }) {
 }
 
 const STRATEGY_LABEL: Record<SimState['controls']['strategy'], string> = {
-  'self-consumption': 'Self-consumption',
+  'self-consumption': 'Self-supply',
   'cost-optimal': 'Cost-optimal',
   resilience: 'Resilience',
 };
@@ -111,7 +111,6 @@ export function IsoPlantView({ s }: { s: SimState }) {
 
   // solar
   const invOn = s.inverters.filter((i) => i.enabled && i.acOutKW > 0.5);
-  const invEff = invOn.length ? invOn.reduce((a, i) => a + i.efficiency, 0) / invOn.length : 0;
   const pvRated = s.inverters.reduce((a, i) => a + i.ratedKW, 0);
 
   // wind
@@ -166,7 +165,8 @@ export function IsoPlantView({ s }: { s: SimState }) {
     <section className="iso-wrap" aria-label="Plant overview">
       <div className="iso-scroll">
         <div className="iso-inner">
-          <div className="iso-col">
+          <IsoPlant s={s} />
+          <div className="iso-col left">
             <GlassCard
               title="Wind turbines"
               pill={wtStopped ? 'Parked' : f.wind > 0.5 ? 'Generating' : 'Low wind'}
@@ -184,7 +184,7 @@ export function IsoPlantView({ s }: { s: SimState }) {
               <Rows
                 items={[
                   ['Wind speed', `${s.weather.windSpeed.toFixed(1)} m/s`],
-                  ['Turbines producing', `${turbOn} / ${s.turbines.length}`],
+                  ['Producing', `${turbOn} / ${s.turbines.length}`],
                   ['Today', en(t.wind)],
                 ]}
               />
@@ -206,8 +206,7 @@ export function IsoPlantView({ s }: { s: SimState }) {
               <Rows
                 items={[
                   ['Irradiance', `${Math.round(s.weather.irradiance)} W/m²`],
-                  ['Inverters online', `${invOn.length} / ${s.inverters.length}`],
-                  ['Avg. efficiency', invOn.length ? `${(invEff * 100).toFixed(1)}%` : '–'],
+                  ['Inverters', `${invOn.length} / ${s.inverters.length}`],
                   ['Today', en(t.pv)],
                 ]}
               />
@@ -224,9 +223,9 @@ export function IsoPlantView({ s }: { s: SimState }) {
               </div>
               <Rows
                 items={[
-                  ['Fuel in tanks', pct(fuel)],
+                  ['Fuel', pct(fuel)],
                   ['Burn rate', `${fuelRate.toFixed(1)} L/h`],
-                  ['Fuel used today', `${t.fuelL.toFixed(0)} L`],
+                  ['Used today', `${t.fuelL.toFixed(0)} L`],
                 ]}
               />
             </GlassCard>
@@ -242,15 +241,14 @@ export function IsoPlantView({ s }: { s: SimState }) {
               </div>
               <Rows
                 items={[
-                  [b.powerKW < -0.5 ? 'Charging at' : 'Discharging at', pw(Math.abs(b.powerKW))],
-                  ['Usable energy', en(usable)],
+                  [b.powerKW < -0.5 ? 'Charging' : 'Discharging', pw(Math.abs(b.powerKW))],
+                  ['Usable', en(usable)],
                   ['Health', `${(b.soh * 100).toFixed(1)}%`],
                 ]}
               />
             </GlassCard>
           </div>
-          <IsoPlant s={s} />
-          <div className="iso-col">
+          <div className="iso-col right">
             <GlassCard
               title="EMS controller"
               pill={STRATEGY_LABEL[s.controls.strategy]}
@@ -278,10 +276,9 @@ export function IsoPlantView({ s }: { s: SimState }) {
               <div className="iso-big">{pw(g)}</div>
               <Rows
                 items={[
-                  ['Breaker', s.grid.breakerClosed ? 'Closed' : 'Open'],
                   ['Tariff', `$${s.grid.tariff.toFixed(2)}/kWh`],
-                  ['Imported today', en(t.gridImport)],
-                  ['Exported today', en(t.gridExport)],
+                  ['Import today', en(t.gridImport)],
+                  ['Export today', en(t.gridExport)],
                 ]}
               />
             </GlassCard>
@@ -294,10 +291,9 @@ export function IsoPlantView({ s }: { s: SimState }) {
               <div className="iso-big">{pw(f.load)}</div>
               <Rows
                 items={[
-                  ['Feeders online', `${feedersOn} / ${s.feeders.length}`],
+                  ['Feeders', `${feedersOn} / ${s.feeders.length}`],
                   ['Critical loads', critServed ? 'Served' : 'At risk'],
-                  ['Unserved', pw(f.unserved)],
-                  ['Consumed today', en(t.load)],
+                  ['Today', en(t.load)],
                 ]}
               />
             </GlassCard>
