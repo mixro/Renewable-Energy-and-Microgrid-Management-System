@@ -104,7 +104,6 @@ h4 {
   place-items: center;
   background: linear-gradient(135deg, #f2b33d, #e76624);
   color: #1b1203;
-  box-shadow: 0 6px 20px -6px rgba(231, 102, 36, 0.6);
 }
 .brand-name {
   font-weight: 700;
