@@ -7,6 +7,7 @@ import { ALL_NAV, NAV } from './nav';
 import { Sidebar } from './Sidebar';
 import { SimControls } from './SimControls';
 import { AlarmCenter } from './AlarmCenter';
+import { BottomNav } from './BottomNav';
 
 export function AppLayout() {
   const [open, setOpen] = useState(false);
@@ -54,6 +55,7 @@ export function AppLayout() {
           <span>Simulated data · physics-based models · not connected to live SCADA</span>
         </footer>
       </div>
+      <BottomNav menuOpen={open} onToggleMenu={() => setOpen((o) => !o)} onNavigate={() => setOpen(false)} />
     </div>
   );
 }
