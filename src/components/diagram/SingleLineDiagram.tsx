@@ -183,6 +183,8 @@ export function SingleLineDiagram({ s }: { s: SimState }) {
   const shed = s.feeders.filter((x) => x.shed).length;
 
   return (
+    <>
+    <p className="swipe-hint">Swipe sideways to see the whole diagram</p>
     <div className="sld-wrap">
     <svg viewBox="20 52 960 466" className="sld" role="img" aria-label="Single-line diagram of the microgrid with live power flows">
       <defs>
@@ -329,5 +331,6 @@ export function SingleLineDiagram({ s }: { s: SimState }) {
       </g>
     </svg>
     </div>
+    </>
   );
 }

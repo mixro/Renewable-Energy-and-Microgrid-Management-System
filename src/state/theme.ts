@@ -18,6 +18,8 @@ export function useTheme() {
   const [theme, setTheme] = useState<Theme>(() => (document.documentElement.dataset.theme as Theme) || storedTheme());
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    // Keep the phone browser's address bar in step with the page.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f3f6fb' : '#0b1220');
     try {
       localStorage.setItem(KEY, theme);
     } catch {

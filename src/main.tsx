@@ -7,6 +7,7 @@ import './styles/global.css';
 import './styles/components.css';
 import './styles/polish.css';
 import './styles/light.css';
+import './styles/mobile.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
