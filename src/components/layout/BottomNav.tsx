@@ -1,34 +1,53 @@
 import { Menu, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { ALL_NAV } from './nav';
 
-/** Pages pinned to the phone tab bar, with short labels that fit one row. */
-const TABS: { to: string; label: string }[] = [
-  { to: '/', label: 'Control' },
-  { to: '/site', label: 'Site' },
-  { to: '/scenarios', label: 'Scenarios' },
-  { to: '/forecast', label: 'Forecast' },
-];
+/** Short labels so every tab fits under its icon. */
+const SHORT: Record<string, string> = {
+  '/': 'Control',
+  '/site': 'Site',
+  '/scenarios': 'Scenarios',
+  '/forecast': 'Forecast',
+  '/analytics': 'Analytics',
+  '/events': 'Events',
+  '/solar': 'Solar',
+  '/wind': 'Wind',
+  '/storage': 'Battery',
+  '/diesel': 'Diesel',
+  '/grid': 'Grid',
+  '/loads': 'Loads',
+  '/config': 'Design',
+};
 
 export function BottomNav({ menuOpen, onToggleMenu, onNavigate }: { menuOpen: boolean; onToggleMenu: () => void; onNavigate: () => void }) {
   const { pathname } = useLocation();
-  const onOtherPage = !TABS.some((t) => t.to === pathname);
+  const stripRef = useRef<HTMLDivElement>(null);
+
+  // keep the current page's tab in view when the route changes
+  useEffect(() => {
+    const strip = stripRef.current;
+    const tab = strip?.querySelector<HTMLElement>('.bottom-tab.active');
+    if (!strip || !tab) return;
+    const left = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
+    strip.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+  }, [pathname]);
+
   return (
     <nav className="bottom-nav" aria-label="Quick navigation">
-      {TABS.map((t) => {
-        const item = ALL_NAV.find((n) => n.to === t.to)!;
-        return (
-          <NavLink key={t.to} to={t.to} end={t.to === '/'} className="bottom-tab" onClick={onNavigate} aria-label={item.label}>
+      <div className="bottom-strip" ref={stripRef}>
+        {ALL_NAV.map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.to === '/'} className="bottom-tab" onClick={onNavigate} aria-label={item.label}>
             <item.icon size={20} />
-            <span>{t.label}</span>
+            <span>{SHORT[item.to] ?? item.label}</span>
           </NavLink>
-        );
-      })}
+        ))}
+      </div>
       <button
         type="button"
-        className={`bottom-tab more ${menuOpen || onOtherPage ? 'active' : ''}`}
+        className={`bottom-tab more ${menuOpen ? 'active' : ''}`}
         onClick={onToggleMenu}
-        aria-label={menuOpen ? 'Close menu' : 'More pages'}
+        aria-label={menuOpen ? 'Close menu' : 'Open menu'}
         aria-expanded={menuOpen}
       >
         {menuOpen ? <X size={20} /> : <Menu size={20} />}

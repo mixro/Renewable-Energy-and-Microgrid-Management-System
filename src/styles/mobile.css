@@ -304,15 +304,34 @@
     border-top: 1px solid var(--border);
     box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.18);
   }
-  .bottom-tab {
-    flex: 1 1 0;
+  /* every page in a strip that scrolls sideways, with no visible scrollbar */
+  .bottom-strip {
+    flex: 1 1 auto;
     min-width: 0;
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    /* fade the edge next to More so it reads as "more to scroll" */
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+  }
+  .bottom-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .bottom-tab {
+    flex: 0 0 auto;
+    width: 68px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 0;
+    padding: 0 2px;
     border: 0;
     background: none;
     color: var(--text-muted);
@@ -321,6 +340,7 @@
     font-weight: 500;
     cursor: pointer;
     position: relative;
+    scroll-snap-align: start;
     -webkit-tap-highlight-color: transparent;
     transition: color 0.15s var(--ease);
   }
@@ -337,14 +357,16 @@
     content: '';
     position: absolute;
     top: 0;
-    left: 28%;
-    right: 28%;
+    left: 22%;
+    right: 22%;
     height: 2px;
     border-radius: 0 0 2px 2px;
     background: var(--accent);
   }
+  /* More stays pinned on the right while the strip scrolls */
   .bottom-tab.more {
-    margin-left: var(--sp-1);
+    flex: none;
+    width: 64px;
     border-left: 1px solid var(--border);
   }
 
