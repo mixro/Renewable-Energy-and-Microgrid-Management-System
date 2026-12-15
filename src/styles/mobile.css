@@ -1,0 +1,280 @@
+/* ───────── phone and small-tablet layout ─────────
+   Loaded last so these rules refine the desktop styles without
+   touching them. Breakpoints match global.css (1024 / 640). */
+
+/* never let a stray wide element push the whole page sideways */
+.main {
+  overflow-x: clip;
+}
+
+.swipe-hint {
+  display: none;
+}
+
+/* wide diagrams stay scrollable, but at a more readable scale */
+@media (max-width: 760px) {
+  .sld {
+    min-width: 640px;
+  }
+  .site {
+    min-width: 680px;
+  }
+  .sld-wrap,
+  .site-wrap {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .swipe-hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 var(--sp-2);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+  .swipe-hint::before {
+    content: '↔';
+    font-size: 13px;
+    color: var(--accent);
+  }
+}
+
+@media (max-width: 1024px) {
+  .sidebar {
+    padding-bottom: max(var(--sp-5), env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 640px) {
+  /* top bar: keep every control on one row without squeezing the title */
+  .topbar {
+    gap: var(--sp-2);
+    padding: 0 var(--sp-3);
+    padding-left: max(var(--sp-3), env(safe-area-inset-left));
+    padding-right: max(var(--sp-3), env(safe-area-inset-right));
+    height: 56px;
+  }
+  .topbar .spacer {
+    display: none;
+  }
+  .crumbs {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .crumbs strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .simbar {
+    gap: var(--sp-2);
+  }
+  .clock .time {
+    font-size: 16px;
+  }
+  .clock .date {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .topbar .btn.icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* alarm popover: full width under the top bar instead of hanging off the bell */
+  .alarm-pop {
+    position: fixed;
+    top: 60px;
+    left: var(--sp-3);
+    right: var(--sp-3);
+    width: auto;
+  }
+  .alarm-pop-body {
+    max-height: min(360px, 60vh);
+  }
+
+  /* page header: compact title row, description uses the full width */
+  .page {
+    padding: var(--sp-4) var(--sp-3) var(--sp-5);
+    gap: var(--sp-4);
+  }
+  .page-header {
+    gap: var(--sp-3);
+    padding-bottom: 0;
+  }
+  .page-header-main {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--sp-3);
+    align-items: center;
+  }
+  .page-header-main > div:not(.page-header-icon) {
+    display: contents;
+  }
+  .page-header-icon {
+    grid-row: 1 / span 2;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  .page-header-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  .eyebrow {
+    grid-column: 2;
+    margin-bottom: 0;
+    font-size: 10px;
+  }
+  .page-header h2 {
+    grid-column: 2;
+    font-size: 22px;
+  }
+  .page-header p {
+    grid-column: 1 / -1;
+    margin-top: var(--sp-2);
+    font-size: 13.5px;
+  }
+  .page-header-actions {
+    width: 100%;
+  }
+
+  /* cards: slimmer padding, wrapping header actions */
+  .card-head {
+    padding: var(--sp-3) var(--sp-4) 0;
+  }
+  .card-body {
+    padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  }
+  .card-body.flush {
+    padding: var(--sp-3) 0 0;
+  }
+  .card-head > .row {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .card-head .search {
+    flex: 1 1 140px;
+    width: auto;
+    min-width: 0;
+  }
+
+  /* segmented controls: never wrap labels; scroll if there are too many */
+  .segmented {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .segmented::-webkit-scrollbar {
+    display: none;
+  }
+  .segmented button {
+    white-space: nowrap;
+    flex: none;
+    height: 30px;
+  }
+
+  /* stat tiles in the two-column grid */
+  .grid {
+    gap: var(--sp-3);
+  }
+  .stat {
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .stat-label {
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+  }
+  .stat-value {
+    font-size: 24px;
+  }
+
+  /* data tables: tighter cells, still scrollable */
+  .table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+  table.data {
+    font-size: 12px;
+  }
+  table.data th,
+  table.data td {
+    padding-left: 10px;
+    padding-right: 10px;
+    white-space: nowrap;
+  }
+
+  /* bigger touch targets for small buttons */
+  .btn.sm {
+    height: 32px;
+  }
+
+  .app-footer {
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: max(var(--sp-4), env(safe-area-inset-bottom));
+  }
+}
+
+/* very narrow phones (iPhone SE, small Android) */
+@media (max-width: 380px) {
+  .clock .date {
+    display: none;
+  }
+  .grid.cols-4,
+  .grid.cols-5,
+  .grid.cols-6 {
+    gap: var(--sp-2);
+  }
+  .stat {
+    padding: var(--sp-3);
+  }
+  .stat-value {
+    font-size: 21px;
+  }
+}
+
+/* control-room plant view: two compact columns of cards on phones,
+   and a larger scene (its side margins are only needed on desktop) */
+@container (max-width: 560px) {
+  .iso-inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 6px 8px;
+  }
+  .iso-card {
+    margin: 0;
+    padding: 8px 9px;
+  }
+  .iso-card:hover {
+    transform: none;
+  }
+  .iso-card-head strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 11.5px;
+  }
+  .iso-pill {
+    display: none;
+  }
+  .iso-big {
+    font-size: 17px;
+  }
+  .iso-rows {
+    font-size: 10.5px;
+  }
+  .iso-ctrl {
+    grid-column: 1 / -1;
+  }
+  .iso-scene {
+    width: 136%;
+    margin: -4% -18% -2%;
+  }
+}
