@@ -1,5 +1,6 @@
 import { Cpu, Gauge, Sun, Thermometer, TrendingUp, Zap, CloudSun, Scissors } from 'lucide-react';
 import { useMemo } from 'react';
+import { SolarHow } from '@/components/how/HowItWorks';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
@@ -44,6 +45,8 @@ export default function Solar() {
         <Stat label="Conversion η" icon={<Cpu size={14} />} color="var(--accent)" value={eff ? (eff * 100).toFixed(1) : '—'} unit={eff ? '%' : undefined} foot={`DC ${fmt(dc)} kW → AC ${fmt(ac)} kW`} />
         <Stat label="Specific yield" icon={<TrendingUp size={14} />} color={PV} value={yieldToday.toFixed(2)} unit="kWh/kWp" foot={`${fmt(s.today.pv)} kWh today · CF ${fmt((yieldToday / hoursToday) * 100)} %`} />
       </div>
+
+      <SolarHow s={s} />
 
       <div className="grid cols-2">
         <Card title="Solar resource" icon={<Sun size={16} />} subtitle="Measured plane irradiance against the clear-sky envelope: the gap is cloud loss">

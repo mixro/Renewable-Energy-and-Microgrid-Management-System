@@ -174,6 +174,7 @@ export function NetworkView({ part, onPart }: { part?: PartId | null; onPart?: (
           <Route size={14} /> Guided tour
         </button>
       </div>
+      <p className="swipe-hint">Swipe sideways to see the whole diagram</p>
       <div className="nw-scroll" ref={scroller}>
         <div className="nw-stage" ref={stage} style={{ width: `${zoom * 100}%`, ['--nw-zoom' as string]: zoom }}>
           <PowerNetwork

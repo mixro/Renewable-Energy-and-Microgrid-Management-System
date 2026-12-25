@@ -11,9 +11,3 @@ export function FlowArrow({ x, y, down, color, power }: { x: number; y: number; 
     </g>
   );
 }
-
-/** Flow animation speed in a few fixed steps, so live power changes don't restart the CSS animation every tick. */
-export function flowDuration(powerKW: number): number {
-  const p = Math.abs(powerKW);
-  return p < 100 ? 2.4 : p < 300 ? 1.6 : p < 600 ? 1.0 : 0.6;
-}

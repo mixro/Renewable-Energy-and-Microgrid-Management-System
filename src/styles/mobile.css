@@ -13,13 +13,11 @@
 
 /* wide diagrams stay scrollable, but at a more readable scale */
 @media (max-width: 760px) {
-  .sld {
-    min-width: 640px;
-  }
   .site {
     min-width: 680px;
   }
-  .sld-wrap,
+  .nw-scroll,
+  .how-pic,
   .site-wrap {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;

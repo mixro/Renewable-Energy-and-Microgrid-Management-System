@@ -6,7 +6,6 @@
   --iso-teal-text: #5eead4;
   --iso-glow: rgba(45, 212, 191, 0.6);
   --iso-line-base: #1d3a3a;
-  --iso-line-flow: #7ff5e3;
   --iso-edge: rgba(255, 255, 255, 0.06);
   --iso-slab-top: #1a2230;
   --iso-slab-left: #0f141c;
@@ -47,7 +46,6 @@
   --iso-teal-text: #0f766e;
   --iso-glow: rgba(13, 148, 136, 0.35);
   --iso-line-base: #c9dedb;
-  --iso-line-flow: #14b8a6;
   --iso-edge: rgba(15, 26, 46, 0.08);
   --iso-slab-top: #e3e9f1;
   --iso-slab-left: #bcc7d5;
@@ -161,22 +159,39 @@
   filter: url(#lineGlow);
   stroke-linejoin: round;
 }
-.iso-line-flow {
-  fill: none;
-  stroke: var(--iso-line-flow);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 3 16;
-  animation: iso-flow linear infinite;
+.iso-charging {
+  animation: iso-pulse-fill 1.1s ease-in-out infinite;
 }
-.iso-line-flow.rev {
-  animation-direction: reverse;
-}
-@keyframes iso-flow {
-  to {
-    stroke-dashoffset: -38;
+@keyframes iso-pulse-fill {
+  50% {
+    opacity: 0.2;
   }
+}
+.iso-breaker circle {
+  fill: var(--iso-hub-4);
+  stroke-width: 2;
+}
+.iso-breaker .blade {
+  stroke-width: 3;
+  stroke-linecap: round;
+  transform-origin: -8px 0;
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+.iso-breaker.closed circle,
+.iso-breaker.closed .blade {
+  stroke: var(--st-good);
+}
+.iso-breaker.open circle,
+.iso-breaker.open .blade {
+  stroke: var(--st-crit);
+}
+.iso-breaker.open .blade {
+  transform: rotate(-35deg);
+}
+.iso-breaker text {
+  fill: var(--iso-muted);
+  font-size: 12px;
+  font-family: var(--font-mono);
 }
 .iso-hub-ring {
   animation: iso-pulse 2.4s ease-in-out infinite;
@@ -195,7 +210,7 @@
   font-family: var(--font-mono);
 }
 @media (prefers-reduced-motion: reduce) {
-  .iso-line-flow,
+  .iso-charging,
   .iso-hub-ring {
     animation: none;
   }

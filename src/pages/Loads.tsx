@@ -1,5 +1,6 @@
 import { Activity, AlertTriangle, HeartPulse, Layers, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { useMemo } from 'react';
+import { BalanceHow } from '@/components/how/HowItWorks';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
@@ -105,6 +106,8 @@ export default function Loads() {
           </table>
         </div>
       </Card>
+
+      <BalanceHow />
 
       <div className="grid cols-3">
         <Card className="span-2" title="Demand vs served" icon={<Activity size={16} />} subtitle="The gap between the lines is load shed or unserved">

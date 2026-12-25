@@ -6,12 +6,17 @@ import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt } from '@/utils/format';
 import './site.css';
 import { useRotor } from './useRotor';
-import { FlowArrow, flowDuration } from '@/components/diagram/FlowArrow';
+import { FlowPath } from '@/components/flow/FlowPath';
+import { FlowArrow } from '@/components/flow/FlowArrow';
+import { SITE } from '@/sim/config';
 
 const W = 1200;
 const H = 560;
 const GROUND = 400;
 const BUS_Y = 492;
+
+/** Seconds a wind streak needs to cross the scene, in steps so that small changes do not restart it. */
+const WIND_S = (v: number) => (v < 5 ? 11 : v < 9 ? 7 : v < 14 ? 4.5 : v < 20 ? 3 : 1.9);
 
 /** Mix two hex colours. */
 function mix(a: string, b: string, k: number): string {
@@ -45,11 +50,10 @@ function skyColors(elev: number, cloud: number): [string, string] {
 function Cable({ x, y, power, color, alive = true }: { x: number; y: number; power: number; color: string; alive?: boolean }) {
   const p = Math.abs(power);
   const active = alive && p > 0.5;
-  const d = power >= 0 ? `M${x},${y} L${x},${BUS_Y}` : `M${x},${BUS_Y} L${x},${y}`;
   return (
     <g>
       <path d={`M${x},${y} L${x},${BUS_Y}`} className="st-cable" />
-      {active && <path d={d} className="st-flow" stroke={color} strokeWidth={2 + Math.min(3, p / 150)} style={{ animationDuration: `${flowDuration(p)}s` }} />}
+      {active && <FlowPath d={`M${x},${y} L${x},${BUS_Y}`} power={power} color={color} scale={1.15} />}
       {/* arrow sits in the gap between the asset and its label; + power flows down into the bus */}
       {active && <FlowArrow x={x} y={y + 18} down={power >= 0} color={color} power={p} />}
     </g>
@@ -57,7 +61,7 @@ function Cable({ x, y, power, color, alive = true }: { x: number; y: number; pow
 }
 
 function Label({ x, y, title, value, color }: { x: number; y: number; title: string; value: string; color: string }) {
-  const w = Math.max(92, value.length * 8 + 24);
+  const w = Math.max(92, value.length * 8 + 24, title.length * 5.6 + 20);
   return (
     <g transform={`translate(${x - w / 2},${y})`} className="st-label">
       <rect width={w} height={36} rx={8} />
@@ -181,6 +185,30 @@ export function SiteTwin({ s }: { s: SimState }) {
         ))}
       </g>
 
+      {/* wind: streaks drift faster in stronger wind */}
+      {s.weather.windSpeed > 2 && (
+        <g className="st-wind" aria-hidden="true">
+          {[90, 140, 200, 250, 300, 340].map((y, i) => (
+            <line
+              key={y}
+              x1={0}
+              x2={50 + s.weather.windSpeed * 5}
+              y1={y}
+              y2={y}
+              style={{ animationDuration: `${WIND_S(s.weather.windSpeed) * (1 + (i % 3) * 0.2)}s`, animationDelay: `${-i * 1.7}s` }}
+            />
+          ))}
+        </g>
+      )}
+      {/* rain under heavy cloud */}
+      {s.weather.cloudCover > 0.88 && (
+        <g className="st-rain" aria-hidden="true">
+          {Array.from({ length: 46 }, (_, i) => (
+            <line key={i} x1={(i * 173) % W} x2={((i * 173) % W) - 5} y1={0} y2={16} style={{ animationDelay: `${-(i * 0.137) % 0.9}s` }} />
+          ))}
+        </g>
+      )}
+
       {/* distant hills */}
       <path d={`M0,${GROUND - 30} C200,${GROUND - 80} 340,${GROUND - 20} 520,${GROUND - 50} S860,${GROUND - 90} 1200,${GROUND - 40} L1200,${GROUND} L0,${GROUND} Z`} fill={night ? '#0a1522' : '#24425a'} opacity={0.7} />
       <rect y={GROUND} width={W} height={H - GROUND} fill="url(#ground)" />
@@ -226,6 +254,15 @@ export function SiteTwin({ s }: { s: SimState }) {
             })}
           </g>
         ))}
+        {/* light on the panels: more and brighter marks with more irradiance */}
+        {s.weather.irradiance > 40 && (
+          <g className="st-rays" opacity={Math.min(0.9, 0.15 + s.weather.irradiance / 1100)}>
+            {Array.from({ length: 3 + Math.round(s.weather.irradiance / 170) }, (_, i, a = 3 + Math.round(s.weather.irradiance / 170)) => {
+              const x = 340 + (i * 240) / a;
+              return <line key={i} x1={x + (sunX - x) * 0.32} y1={GROUND - 40 + (sunY - GROUND + 40) * 0.32} x2={x} y2={GROUND - 40} />;
+            })}
+          </g>
+        )}
         {pvGlow > 0.05 && <ellipse cx={450} cy={GROUND - 20} rx={160} ry={30} fill="#f2b33d" opacity={pvGlow * 0.12} filter="url(#soft)" />}
         <Cable x={450} y={GROUND + 6} power={f.pv} color={SOURCE_COLORS.pv} alive={energised} />
         <Label x={450} y={GROUND + 40} title={`Solar PV · ${fmt(s.pvArrays.reduce((a, p) => a + p.ratedKWp, 0))} kWp`} value={`${fmt(f.pv)} kW`} color={SOURCE_COLORS.pv} />
@@ -303,7 +340,7 @@ export function SiteTwin({ s }: { s: SimState }) {
       {/* ── main bus (buried cable trench) ── */}
       <rect x={230} y={BUS_Y - 3} width={900} height={6} rx={3} className={`st-bus ${s.bus.mode}`} />
       <text x={240} y={BUS_Y + 22} className="st-bus-text">
-        0.415 kV MAIN BUS · {s.bus.mode === 'blackout' ? 'DE-ENERGISED' : `${s.bus.frequency.toFixed(2)} Hz · ${s.bus.mode}`}
+        11 kV SITE RING · {s.bus.mode === 'blackout' ? 'DE-ENERGISED' : `${(s.bus.voltagePu * SITE.mediumKV).toFixed(2)} kV · ${s.bus.frequency.toFixed(2)} Hz · ${s.bus.mode}`}
       </text>
       {!energised && <rect width={W} height={H} fill="#000" opacity={0.35} pointerEvents="none" />}
     </svg>

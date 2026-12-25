@@ -1,6 +1,7 @@
 export const fmt = (v: number, digits = 0) =>
   Number.isFinite(v)
-    ? v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    ? // avoid “-0” for tiny negative values
+      (Math.abs(v) < 0.5 / 10 ** digits ? 0 : v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
     : '–';
 
 export const kw = (v: number, digits = 0) => `${fmt(v, digits)} kW`;

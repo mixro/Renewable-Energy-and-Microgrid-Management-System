@@ -2,7 +2,8 @@ import { useMemo, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Zap } from 'lucide-react';
 import { useRotor } from '@/components/site/useRotor';
-import { flowDuration } from '@/components/diagram/FlowArrow';
+import { FlowPath } from '@/components/flow/FlowPath';
+import { SOURCE_COLORS } from '@/utils/colors';
 import type { SimState } from '@/sim/types';
 import { fmt } from '@/utils/format';
 import '@/components/site/site.css';
@@ -149,7 +150,7 @@ function BatteryBank({ cx, cy, soc, active }: { cx: number; cy: number; soc: num
         <g key={k}>
           <Box x={x} y={y} z={SLAB_H} w={1.5} d={0.85} h={0.75} top="#d7dde6" left="#9aa5b5" right="#b9c2cf" />
           {/* state-of-charge indicator strip on the front face */}
-          <polygon points={pts([[x + 0.15, y + 0.85, SLAB_H + 0.5], [x + 1.35, y + 0.85, SLAB_H + 0.5], [x + 1.35, y + 0.85, SLAB_H + 0.58], [x + 0.15, y + 0.85, SLAB_H + 0.58]])} fill={on ? (active ? TEAL : '#9887ef') : 'var(--iso-off)'} />
+          <polygon points={pts([[x + 0.15, y + 0.85, SLAB_H + 0.5], [x + 1.35, y + 0.85, SLAB_H + 0.5], [x + 1.35, y + 0.85, SLAB_H + 0.58], [x + 0.15, y + 0.85, SLAB_H + 0.58]])} fill={on ? (active ? TEAL : '#9887ef') : 'var(--iso-off)'} className={active && k === lit - 1 ? 'iso-charging' : undefined} />
         </g>,
       );
       k++;
@@ -282,6 +283,7 @@ interface Route {
   /** + means flowing from `from` to `to` */
   power: number;
   live: boolean;
+  color: string;
 }
 
 function routePath(r: Route): string {
@@ -301,14 +303,22 @@ function PowerLine({ r }: { r: Route }) {
   return (
     <g>
       <path d={d} className="iso-line-base" />
-      {active && <path d={d} className="iso-line-glow" />}
-      {active && (
-        <path
-          d={d}
-          className={`iso-line-flow ${r.power < 0 ? 'rev' : ''}`}
-          style={{ animationDuration: `${flowDuration(p)}s` }}
-        />
-      )}
+      {active && <path d={d} className="iso-line-glow" style={{ stroke: r.color }} />}
+      {active && <FlowPath d={d} power={r.power} color={r.color} scale={1.35} />}
+    </g>
+  );
+}
+
+/** CB-01 on the line between the substation and the hub. */
+function MainBreaker({ closed }: { closed: boolean }) {
+  const [x, y] = iso([ISO_LAYOUT.hub[0], 2.4, 0.02]);
+  return (
+    <g className={`iso-breaker ${closed ? 'closed' : 'open'}`} transform={`translate(${x},${y})`} data-hover="grid">
+      <circle r={15} />
+      <line className="blade" x1={-8} y1={0} x2={8} y2={0} />
+      <text x={-22} y={-10} textAnchor="end">
+        CB-01 {closed ? 'closed' : 'open'}
+      </text>
     </g>
   );
 }
@@ -342,12 +352,12 @@ export function IsoPlant({ s }: { s: SimState }) {
   const windRpm = s.turbines.some((t) => t.status === 'stopped') ? 0 : (s.turbines[0]?.rotorRpm ?? 0);
 
   const routes: Route[] = [
-    { id: 'solar', from: L.solar, to: L.hub, power: f.pv, live: energised },
-    { id: 'wind', from: L.wind, to: L.hub, power: f.wind, live: energised },
-    { id: 'grid', from: L.grid, to: L.hub, power: s.grid.powerKW, live: s.grid.breakerClosed },
-    { id: 'diesel', from: L.diesel, to: L.hub, power: f.diesel, live: runningDg > 0 },
-    { id: 'battery', from: L.battery, to: L.hub, power: b.powerKW, live: energised && b.enabled },
-    { id: 'district', from: L.hub, to: L.district, power: f.load, live: energised },
+    { id: 'solar', from: L.solar, to: L.hub, power: f.pv, live: energised, color: SOURCE_COLORS.pv },
+    { id: 'wind', from: L.wind, to: L.hub, power: f.wind, live: energised, color: SOURCE_COLORS.wind },
+    { id: 'grid', from: L.grid, to: L.hub, power: s.grid.powerKW, live: s.grid.breakerClosed, color: SOURCE_COLORS.grid },
+    { id: 'diesel', from: L.diesel, to: L.hub, power: f.diesel, live: runningDg > 0, color: SOURCE_COLORS.diesel },
+    { id: 'battery', from: L.battery, to: L.hub, power: b.powerKW, live: energised && b.enabled, color: SOURCE_COLORS.battery },
+    { id: 'district', from: L.hub, to: L.district, power: f.load, live: energised, color: TEAL },
   ];
 
   // faint ground grid
@@ -439,6 +449,7 @@ export function IsoPlant({ s }: { s: SimState }) {
       {routes.map((r) => (
         <PowerLine key={r.id} r={r} />
       ))}
+      <MainBreaker closed={s.grid.breakerClosed} />
       <Hub cx={L.hub[0]} cy={L.hub[1]} mode={s.bus.mode} />
       {tiles.map((t) => t.node)}
       {/* anchor dots where cards attach */}

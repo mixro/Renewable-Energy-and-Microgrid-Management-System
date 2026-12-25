@@ -1,4 +1,5 @@
 import { Activity, ArrowDownUp, Cable, Factory, Gauge, PlugZap, Receipt, Thermometer, Waves } from 'lucide-react';
+import { SyncHow } from '@/components/how/HowItWorks';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
@@ -115,6 +116,8 @@ export default function Grid() {
           />
         </Card>
       </div>
+
+      <SyncHow s={s} />
 
       <div className="grid cols-3">
         <Card className="span-2" title="Grid exchange" icon={<ArrowDownUp size={16} />} subtitle="Positive imports from the utility, negative exports surplus">

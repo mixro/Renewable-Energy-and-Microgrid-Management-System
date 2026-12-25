@@ -15,17 +15,6 @@
   stroke: var(--border);
   stroke-width: 3;
 }
-.st-flow {
-  fill: none;
-  stroke-linecap: round;
-  stroke-dasharray: 2 12;
-  animation: st-flow linear infinite;
-}
-@keyframes st-flow {
-  to {
-    stroke-dashoffset: -28;
-  }
-}
 .st-bus {
   fill: var(--bus-idle);
 }
@@ -121,7 +110,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .st-cloud,
-  .st-flow,
   .st-smoke,
   .st-star {
     animation: none;
@@ -133,5 +121,55 @@
 @media (max-width: 760px) {
   .site {
     min-width: 820px;
+  }
+}
+.st-wind line {
+  stroke: #dfe9f7;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.28;
+  animation: st-gust linear infinite;
+}
+@keyframes st-gust {
+  from {
+    transform: translateX(-200px);
+  }
+  to {
+    transform: translateX(1240px);
+  }
+}
+.st-rain line {
+  stroke: #b9cdea;
+  stroke-width: 1.4;
+  opacity: 0.5;
+  animation: st-fall 0.9s linear infinite;
+}
+@keyframes st-fall {
+  from {
+    transform: translate(30px, 60px);
+  }
+  to {
+    transform: translate(-60px, 390px);
+  }
+}
+.st-rays line {
+  stroke: #ffd257;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 5 16;
+  animation: st-ray 1.1s linear infinite;
+}
+@keyframes st-ray {
+  to {
+    stroke-dashoffset: -21;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-wind,
+  .st-rain {
+    display: none;
+  }
+  .st-rays line {
+    animation: none;
   }
 }

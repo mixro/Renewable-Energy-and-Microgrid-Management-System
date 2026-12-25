@@ -1,4 +1,5 @@
 import { Activity, BatteryCharging, HeartPulse, Repeat, Settings2, Thermometer, Zap } from 'lucide-react';
+import { BatteryHow } from '@/components/how/HowItWorks';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
@@ -59,6 +60,8 @@ export default function Storage() {
           <Stat label="Equivalent cycles" icon={<Repeat size={14} />} color="var(--text-secondary)" value={fmt(b.cycles, 1)} foot={`Round-trip η ${(b.roundTripEff * 100).toFixed(0)} %`} />
         </div>
       </div>
+
+      <BatteryHow s={s} />
 
       <div className="grid cols-2">
         <Card title="State of charge" icon={<BatteryCharging size={16} />} subtitle="Dashed lines show the operating window and outage reserve">

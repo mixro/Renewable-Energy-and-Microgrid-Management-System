@@ -1,5 +1,6 @@
 import { Fan, Gauge, TrendingUp, Wind as WindIcon, Zap } from 'lucide-react';
 import { useMemo } from 'react';
+import { WindHow } from '@/components/how/HowItWorks';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
@@ -36,6 +37,8 @@ export default function Wind() {
         <Stat label="Energy today" icon={<TrendingUp size={14} />} color={W} value={fmt(s.today.wind)} unit="kWh" foot={`Capacity factor ${fmt(cf * 100)} %`} />
         <Stat label="Operating regime" icon={<Gauge size={14} />} color={v >= t0.cutOut ? 'var(--st-warn)' : W} value={v >= t0.cutOut ? 'Parked' : v < t0.cutIn ? 'Idle' : 'Generating'} foot={`Cut-in ${t0.cutIn} · rated ${t0.ratedSpeed} · cut-out ${t0.cutOut} m/s`} />
       </div>
+
+      <WindHow s={s} />
 
       <div className="grid cols-2">
         <Card title="Power curve" icon={<Gauge size={16} />} subtitle="Manufacturer curve (cubic region to rated, flat to cut-out) with live operating points">
