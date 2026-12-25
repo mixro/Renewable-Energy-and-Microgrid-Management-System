@@ -1,7 +1,8 @@
 import { Lightbulb } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { Children, isValidElement, useRef, type ReactNode } from 'react';
 import { useTicker } from '@/components/flow/ticker';
 import { Card } from '@/components/ui/Card';
+import { useNarrow } from '@/components/ui/useNarrow';
 import './how.css';
 
 /** Card with a moving picture and numbered captions that explain it. */
@@ -18,6 +19,27 @@ export function HowCard({ title, steps, children }: { title: string; steps: { h:
         ))}
       </ol>
     </Card>
+  );
+}
+
+/** Marks where a picture is folded into two rows on a phone. */
+export const Fold = () => null;
+
+/**
+ * A wide picture. On a phone the part after `<Fold />` moves below the first part,
+ * so everything is readable without swiping. `left` and `right` are the parts' [x, width].
+ */
+export function HowPicture({ label, left, right, children }: { label: string; left: [number, number]; right: [number, number]; children: ReactNode }) {
+  const narrow = useNarrow();
+  const all = Children.toArray(children);
+  const at = all.findIndex((c) => isValidElement(c) && c.type === Fold);
+  const w = Math.max(left[1], right[1]);
+  const place = ([x, width]: [number, number], y: number) => (narrow ? `translate(${(w - width) / 2 - x},${y})` : undefined);
+  return (
+    <svg viewBox={narrow ? `0 0 ${w} 472` : '0 0 860 230'} role="img" aria-label={label}>
+      <g transform={place(left, 0)}>{all.slice(0, at)}</g>
+      <g transform={place(right, 240)}>{all.slice(at + 1)}</g>
+    </svg>
   );
 }
 

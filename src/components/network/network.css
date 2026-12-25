@@ -347,15 +347,38 @@
   cursor: pointer;
   padding: 4px;
 }
-@media (max-width: 760px) {
-  .nw-stage {
-    min-width: calc(900px * var(--nw-zoom, 1));
+@media (max-width: 900px) {
+  .nw-tools {
+    gap: var(--sp-2);
+    justify-content: space-between;
+  }
+  .nw-tool-name {
+    display: none;
   }
   .nw-tools .btn.primary {
     margin-left: 0;
   }
+  /* the explanation stays above the tab bar while the diagram is on the screen */
   .nw-panel {
+    position: sticky;
+    bottom: calc(var(--bottom-nav-h, 0px) + env(safe-area-inset-bottom) + 8px);
+    max-height: 42vh;
+    overflow-y: auto;
+    margin-top: var(--sp-3);
+  }
+  .nw-steps {
+    position: sticky;
+    bottom: -14px;
+    margin: 0 -16px -14px;
+    padding: 8px 16px 12px;
+    background: var(--popover-bg);
+    border-top: 1px solid var(--border);
+  }
+  /* a lesson already uses the upper part of the screen */
+  :root:has(.lesson-bar) .nw-panel {
     position: relative;
+    bottom: auto;
+    max-height: none;
     box-shadow: none;
   }
 }

@@ -177,7 +177,12 @@
 }
 @media (max-width: 760px) {
   .how-pic svg {
-    min-width: 660px;
+    max-width: 560px;
+  }
+  .how-label,
+  .how-tiny,
+  .how-stage text {
+    font-size: 14px;
   }
   .how-steps {
     grid-template-columns: 1fr;
