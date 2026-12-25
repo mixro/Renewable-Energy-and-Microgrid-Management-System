@@ -14,7 +14,7 @@
 /* wide diagrams stay scrollable, but at a more readable scale */
 @media (max-width: 760px) {
   .site {
-    min-width: 680px;
+    min-width: 1000px;
   }
   .nw-scroll,
   .how-pic,

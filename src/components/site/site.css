@@ -8,52 +8,93 @@
 .st-asset {
   cursor: pointer;
 }
-.st-asset:hover {
-  filter: brightness(1.18);
+.st-asset:focus {
+  outline: none;
+}
+.st-asset:is(:hover, :focus-visible) .st-card-box {
+  stroke: var(--text-secondary);
+}
+.st-asset:focus-visible .st-card-box {
+  stroke-width: 2.5;
 }
 .st-cable {
-  stroke: var(--border);
-  stroke-width: 3;
+  stroke: #46536f;
+  stroke-width: 5;
+  fill: none;
 }
-.st-bus {
-  fill: var(--bus-idle);
+.st-duct {
+  fill: #0b1120;
+  stroke: #33405c;
 }
-.st-bus.islanded {
-  fill: var(--c-battery);
+.st-ring {
+  stroke: var(--bus-idle);
+  stroke-width: 6;
+  fill: none;
 }
-.st-bus.blackout {
-  fill: var(--st-crit);
-  opacity: 0.6;
+.st-node {
+  fill: #0b1120;
+  stroke: var(--bus-idle);
+  stroke-width: 2.4;
 }
-.st-bus-text {
-  fill: var(--text-secondary);
-  font-size: 10.5px;
-  font-family: var(--font-mono);
-  letter-spacing: 0.04em;
+:is(.st-ring, .st-node).islanded {
+  stroke: var(--c-battery);
+}
+:is(.st-ring, .st-node).blackout {
+  stroke: var(--st-crit);
 }
 .st-line {
   fill: none;
-  stroke: var(--st-idle);
+  stroke: #56647c;
   stroke-width: 1.4;
 }
 .st-line.dead {
   stroke: var(--st-crit);
   stroke-dasharray: 5 6;
 }
-.st-label rect:first-child {
-  fill: var(--tooltip-bg);
-  stroke: var(--border-strong);
+.st-card-box {
+  fill: #0d1526;
+  stroke: #33405c;
+  transition: stroke 0.15s;
 }
-.st-label-title {
-  fill: var(--text-secondary);
-  font-size: 9.5px;
+.st-card-title {
+  fill: #b7c3da;
+  font-size: 12px;
   font-weight: 600;
 }
-.st-label-value {
-  fill: var(--text-primary);
-  font-size: 12.5px;
-  font-weight: 600;
-  font-family: var(--font-mono);
+.st-card-value {
+  fill: #f2f5fb;
+  font-size: 18px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.st-card-detail,
+.st-foot {
+  fill: #9aa8c3;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.st-card-detail.warn {
+  fill: #f0b429;
+}
+.st-foot-strong {
+  fill: #dfe6f2;
+  font-weight: 650;
+}
+.st-notice rect {
+  fill: #0d1526;
+  stroke: #f0b429;
+}
+.st-notice text {
+  fill: #f0b429;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.st-notice.critical rect {
+  stroke: #f2545b;
+}
+.st-notice.critical text {
+  fill: #ff7d83;
 }
 .st-cloud {
   transition: opacity 1.5s;
@@ -88,24 +129,8 @@
   transform-box: fill-box;
   transform-origin: center;
 }
-.st-warn-text,
-.st-crit-text,
-.st-bess-arrow {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  font-family: var(--font-mono);
-}
-.st-warn-text {
-  fill: var(--st-warn);
-}
-.st-crit-text {
-  fill: var(--st-crit);
-  animation: st-twinkle 1.2s ease-in-out infinite;
-}
 @media (prefers-reduced-motion: reduce) {
-  .st-star,
-  .st-crit-text {
+  .st-star {
     animation: none;
   }
 }
@@ -115,11 +140,6 @@
 }
 .site-wrap {
   overflow-x: auto;
-}
-@media (max-width: 760px) {
-  .site {
-    min-width: 820px;
-  }
 }
 .st-wind line {
   stroke: #dfe9f7;
@@ -138,7 +158,7 @@
     transform: translate(30px, 60px);
   }
   to {
-    transform: translate(-60px, 390px);
+    transform: translate(-60px, 400px);
   }
 }
 .st-rays line {
