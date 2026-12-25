@@ -138,9 +138,6 @@
 .motion-paused :is(.st-smoke, .st-star, .st-rain line, .st-rays line, .iso-hub-ring, .iso-charging, .nw-gen circle) {
   animation-play-state: paused;
 }
-.site-wrap {
-  overflow-x: auto;
-}
 .st-wind line {
   stroke: #dfe9f7;
   stroke-width: 1.6;
@@ -172,4 +169,68 @@
   to {
     stroke-dashoffset: -21;
   }
+}
+
+/* narrow screens: two pieces of the site, each with its cards below */
+.site-pieces {
+  display: grid;
+  gap: var(--sp-4);
+}
+.site-piece {
+  min-width: 0;
+}
+.site-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.site-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.site-card strong {
+  color: var(--text-primary);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.site-card-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.site-card-title i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2.5px;
+}
+.site-card .warn {
+  color: var(--st-warn);
+}
+.site-foot {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.site-foot strong {
+  color: var(--text-secondary);
+}
+.site-pieces.wide {
+  grid-template-columns: 1fr 1fr;
+}
+.site-pieces.wide .site-foot {
+  grid-column: 1 / -1;
 }

@@ -3,12 +3,15 @@ import { ArrowLeft, ArrowRight, ExternalLink, Minus, Plus, Route, X } from 'luci
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Segmented } from '@/components/ui/Controls';
+import { useNarrow } from '@/components/ui/useNarrow';
 import { useSim } from '@/state/SimulationContext';
 import { SOURCE_COLORS } from '@/utils/colors';
 import { PowerNetwork, VOLTAGE_COLORS, type ColorMode, type Measure } from './PowerNetwork';
 import { TOUR, describePart, type PartId } from './parts';
 
 const PANEL_W = 316;
+/** Diagram width on a phone at 100 %, wide enough for readable labels */
+const PHONE_W = 1080;
 
 const KEYS: Record<ColorMode, { c: string; l: string }[]> = {
   source: [
@@ -27,19 +30,6 @@ const KEYS: Record<ColorMode, { c: string; l: string }[]> = {
   ],
 };
 
-/** On phones the explanation sits under the diagram instead of floating over it. */
-function useNarrow() {
-  const q = '(max-width: 760px)';
-  const [narrow, setNarrow] = useState(() => window.matchMedia(q).matches);
-  useEffect(() => {
-    const m = window.matchMedia(q);
-    const on = () => setNarrow(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return narrow;
-}
-
 /** The network diagram with its toolbar, legend, explanation panel and guided tour. */
 export function NetworkView({ part, onPart }: { part?: PartId | null; onPart?: (id: PartId | null) => void }) {
   const { state: s, update } = useSim();
@@ -53,7 +43,9 @@ export function NetworkView({ part, onPart }: { part?: PartId | null; onPart?: (
   const stage = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
-  const narrow = useNarrow();
+  const narrow = useNarrow(900);
+  // on a phone, zooming out below 100 % shows the whole diagram at once
+  const minZoom = narrow ? 0 : 1;
   const info = selected ? describePart(selected, s) : null;
 
   useLayoutEffect(() => {
@@ -79,11 +71,14 @@ export function NetworkView({ part, onPart }: { part?: PartId | null; onPart?: (
     if (!selected) return;
     const sc = scroller.current;
     const el = sc?.querySelector(`[data-part="${selected}"]`);
-    if (!sc || !el || sc.scrollWidth <= sc.clientWidth) return;
+    if (!sc || !el) return;
     const r = el.getBoundingClientRect();
+    // during the tour on a phone, the explanation covers the lower part of the screen
+    if (narrow && tour >= 0 && (r.top < 70 || r.bottom > window.innerHeight * 0.48)) window.scrollBy({ top: r.top - 130, behavior: 'smooth' });
+    if (sc.scrollWidth <= sc.clientWidth) return;
     const b = sc.getBoundingClientRect();
     sc.scrollBy({ left: r.left + r.width / 2 - (b.left + b.width / 2), behavior: 'smooth' });
-  }, [selected, zoom]);
+  }, [selected, zoom, narrow, tour]);
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && (setTour(-1), select(null));
@@ -96,13 +91,15 @@ export function NetworkView({ part, onPart }: { part?: PartId | null; onPart?: (
       setTour(-1);
       select(null);
     } else {
+      // the tour explains single parts, so leave the overview, where they are too small to read
+      setZoom((z) => Math.max(1, z));
       setTour(i);
       select(TOUR[i]);
     }
   };
 
   const panel = info && (
-    <aside className="nw-panel" style={narrow || !pos ? undefined : { left: pos.left, top: pos.top, width: PANEL_W }} aria-live="polite">
+    <aside key={selected} className="nw-panel" style={narrow || !pos ? undefined : { left: pos.left, top: pos.top, width: PANEL_W }} aria-live="polite">
       <button className="nw-close" aria-label="Close" onClick={() => step(-1)}>
         <X size={15} />
       </button>
@@ -121,7 +118,7 @@ export function NetworkView({ part, onPart }: { part?: PartId | null; onPart?: (
         ))}
       </dl>
       {tour >= 0 ? (
-        <div className="row between">
+        <div className="row between nw-steps">
           <button className="btn sm" disabled={tour === 0} onClick={() => step(tour - 1)}>
             <ArrowLeft size={13} /> Back
           </button>
@@ -153,21 +150,21 @@ export function NetworkView({ part, onPart }: { part?: PartId | null; onPart?: (
     <div className="nw-view">
       <div className="nw-tools">
         <span className="row">
-          <span className="xs muted">Colour by</span>
+          <span className="xs muted nw-tool-name">Colour by</span>
           <Segmented options={['source', 'voltage'] as const} value={colorBy} onChange={setColorBy} />
         </span>
         <span className="row">
-          <span className="xs muted">Show</span>
+          <span className="xs muted nw-tool-name">Show</span>
           <Segmented options={['power', 'current'] as const} value={measure} onChange={setMeasure} />
         </span>
         <span className="row">
-          <button className="btn icon sm" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, z - 0.25))}>
+          <button className="btn icon sm" aria-label="Zoom out" disabled={zoom <= minZoom} onClick={() => setZoom((z) => (z <= 1 ? minZoom : z - 0.25))}>
             <Minus size={14} />
           </button>
           <span className="mono xs" style={{ width: 38, textAlign: 'center' }}>
-            {Math.round(zoom * 100)}%
+            {zoom ? `${Math.round(zoom * 100)}%` : 'All'}
           </span>
-          <button className="btn icon sm" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => setZoom((z) => Math.min(2, z + 0.25))}>
+          <button className="btn icon sm" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => setZoom((z) => (z < 1 ? 1 : Math.min(2, z + 0.25)))}>
             <Plus size={14} />
           </button>
         </span>
@@ -175,9 +172,9 @@ export function NetworkView({ part, onPart }: { part?: PartId | null; onPart?: (
           <Route size={14} /> Guided tour
         </button>
       </div>
-      <p className="swipe-hint">Swipe sideways to see the whole diagram</p>
+      {zoom > 0 && <p className="swipe-hint">Swipe sideways, or press − to see the whole diagram</p>}
       <div className="nw-scroll" ref={scroller}>
-        <div className="nw-stage" ref={stage} style={{ width: `${zoom * 100}%`, ['--nw-zoom' as string]: zoom }}>
+        <div className="nw-stage" ref={stage} style={{ width: `${Math.max(1, zoom) * 100}%`, minWidth: narrow ? PHONE_W * zoom : undefined }}>
           <OnScreen>
             <PowerNetwork
               s={s}

@@ -1,11 +1,12 @@
 import { useMemo, type KeyboardEvent, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { hourOfDay } from '@/sim/time';
 import type { SimState } from '@/sim/types';
 import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt } from '@/utils/format';
 import './site.css';
 import { BatteryYard, DieselYard, HORIZON, SolarField, Substation, Town, Tree, WindFarm, type Shade } from './siteAssets';
+import { useWidth } from '@/components/charts/plot';
 import { usePlayback } from '@/components/flow/usePlayback';
 import { FlowPath } from '@/components/flow/FlowPath';
 import { FlowArrow } from '@/components/flow/FlowArrow';
@@ -20,6 +21,8 @@ const CUT = 432;
 const RING_Y = 486;
 const CARD_Y = 508;
 const CARD_H = 66;
+/** Below this width in pixels the texts inside the picture would be too small to read */
+const COMPACT_BELOW = 860;
 
 /** Six plots side by side; the town is wider because it holds six feeders. */
 const PLOT = {
@@ -87,8 +90,10 @@ function skyColors(elev: number, cloud: number): [string, string] {
   return [mix(top, elev < -4 ? '#1b2230' : '#56657a', cloud * 0.85), mix(bottom, elev < -4 ? '#262f3f' : '#93a1af', cloud * 0.85)];
 }
 
-interface PlotProps {
-  at: { x: number; w: number };
+type PlotId = keyof typeof PLOT;
+
+interface Reading {
+  id: PlotId;
   title: string;
   value: string;
   detail: string;
@@ -97,50 +102,138 @@ interface PlotProps {
   live: boolean;
   color: string;
   warn?: boolean;
-  open: () => void;
-  children: ReactNode;
+  page: string;
+}
+
+/** What the card of every plot says, from the utility intake to the town. */
+function readings(s: SimState): Reading[] {
+  const f = s.flows;
+  const b = s.batteries[0];
+  const energised = s.bus.mode !== 'blackout';
+  const pvRated = s.pvArrays.reduce((a, p) => a + p.ratedKWp, 0);
+  const running = s.diesels.filter((d) => d.state === 'running').length;
+  const dark = energised ? s.feeders.filter((x) => x.shed || x.breaker !== 'closed').length : s.feeders.length;
+  const grid = s.grid.breakerClosed ? s.grid.powerKW : 0;
+  const battery = energised && b.enabled ? b.powerKW : 0;
+  const kW = (p: number) => `${fmt(Math.abs(p))} kW`;
+  return [
+    {
+      id: 'grid',
+      title: 'Utility grid',
+      value: kW(grid),
+      detail: !s.grid.available ? 'Outage on the utility line' : !s.grid.breakerClosed ? 'Breaker open' : grid > 0.5 ? 'Importing' : grid < -0.5 ? 'Exporting' : 'Connected, no exchange',
+      warn: !s.grid.available || !s.grid.breakerClosed,
+      power: grid,
+      live: s.grid.breakerClosed,
+      color: SOURCE_COLORS.grid,
+      page: '/grid',
+    },
+    {
+      id: 'solar',
+      title: 'Solar field',
+      value: kW(f.pv),
+      detail: f.pv < 0.5 && s.weather.sunElevation <= 0 ? `No sun · ${fmt(pvRated)} kWp` : `${fmt((f.pv / Math.max(1, pvRated)) * 100)} % of ${fmt(pvRated)} kWp`,
+      power: f.pv,
+      live: energised,
+      color: SOURCE_COLORS.pv,
+      page: '/solar',
+    },
+    {
+      id: 'wind',
+      title: 'Wind farm',
+      value: kW(f.wind),
+      detail: `${s.turbines.length} × ${fmt(s.turbines[0]?.ratedKW ?? 0)} kW · ${s.weather.windSpeed.toFixed(1)} m/s`,
+      warn: s.turbines.some((t) => t.status === 'stopped'),
+      power: f.wind,
+      live: energised,
+      color: SOURCE_COLORS.wind,
+      page: '/wind',
+    },
+    {
+      id: 'storage',
+      title: 'Battery',
+      value: kW(battery),
+      detail: `${!b.enabled ? 'Switched off' : battery < -0.5 ? 'Charging' : battery > 0.5 ? 'Discharging' : 'Idle'} · ${fmt(b.soc * 100)} % full`,
+      warn: !b.enabled || b.soc < s.controls.reserveSoc,
+      power: battery,
+      live: energised && b.enabled,
+      color: SOURCE_COLORS.battery,
+      page: '/storage',
+    },
+    {
+      id: 'diesel',
+      title: 'Diesel generators',
+      value: kW(f.diesel),
+      detail: running ? `${running} of ${s.diesels.length} running` : s.diesels.some((d) => d.state === 'starting') ? 'Starting' : `Standby · ${s.diesels.length} units`,
+      power: f.diesel,
+      live: running > 0,
+      color: SOURCE_COLORS.diesel,
+      page: '/diesel',
+    },
+    {
+      id: 'town',
+      title: 'Town',
+      value: kW(energised ? f.load : 0),
+      detail: dark ? `${dark} of ${s.feeders.length} feeders without supply` : `All ${s.feeders.length} feeders supplied`,
+      warn: dark > 0,
+      power: -f.load,
+      live: energised,
+      color: SOURCE_COLORS.load,
+      page: '/loads',
+    },
+  ];
 }
 
 /** One plot of the site: the asset, its cable to the ring and its reading, all on the same centre line. */
-function Plot({ at: { x, w }, title, value, detail, power, live, color, warn, open, children }: PlotProps) {
-  const active = live && Math.abs(power) > 0.5;
+function Plot({ r, compact, children }: { r: Reading; compact: boolean; children: ReactNode }) {
+  const nav = useNavigate();
+  const { x, w } = PLOT[r.id];
+  const active = r.live && Math.abs(r.power) > 0.5;
   const left = x - w / 2;
   const cable = `M${x},${CUT} V${RING_Y}`;
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
-    open();
+    nav(r.page);
   };
+  // in the compact view the cards below the picture are the links for the keyboard and screen readers
+  const link = compact ? { 'aria-hidden': true } : { role: 'link', tabIndex: 0, 'aria-label': `${r.title}: ${r.value}, ${r.detail}`, onKeyDown };
   return (
-    <g className="st-asset" role="link" tabIndex={0} aria-label={`${title}: ${value}, ${detail}`} onClick={open} onKeyDown={onKeyDown}>
+    <g className="st-asset" onClick={() => nav(r.page)} {...link}>
       {/* invisible area, so the whole plot reacts to the pointer */}
       <rect x={left} y={HORIZON - 40} width={w} height={CARD_Y + CARD_H - HORIZON + 40} fill="transparent" />
       {children}
       <path d={cable} className="st-cable" />
-      {active && <FlowPath d={cable} power={power} color={color} scale={1.1} />}
-      {active && <FlowArrow x={x} y={(CUT + RING_Y) / 2 - 1} down={power >= 0} color={color} power={0} />}
-      <g transform={`translate(${left},${CARD_Y})`} className="st-card">
-        <rect width={w} height={CARD_H} rx={8} className="st-card-box" />
-        <rect x={10} y={11} width={9} height={9} rx={2.5} fill={color} />
-        <text x={25} y={20} className="st-card-title">
-          {title}
-        </text>
-        <text x={10} y={41} className="st-card-value">
-          {value}
-        </text>
-        <text x={10} y={57} className={`st-card-detail ${warn ? 'warn' : ''}`}>
-          {detail}
-        </text>
-      </g>
+      {active && <FlowPath d={cable} power={r.power} color={r.color} scale={1.1} />}
+      {active && (
+        <g transform={`translate(${x},${(CUT + RING_Y) / 2 - 1}) scale(${compact ? 1.45 : 1})`}>
+          <FlowArrow x={0} y={0} down={r.power >= 0} color={r.color} power={0} />
+        </g>
+      )}
+      {!compact && (
+        <g transform={`translate(${left},${CARD_Y})`} className="st-card">
+          <rect width={w} height={CARD_H} rx={8} className="st-card-box" />
+          <rect x={10} y={11} width={9} height={9} rx={2.5} fill={r.color} />
+          <text x={25} y={20} className="st-card-title">
+            {r.title}
+          </text>
+          <text x={10} y={41} className="st-card-value">
+            {r.value}
+          </text>
+          <text x={10} y={57} className={`st-card-detail ${r.warn ? 'warn' : ''}`}>
+            {r.detail}
+          </text>
+        </g>
+      )}
     </g>
   );
 }
 
 /** Message plate over a plot. */
-function Notice({ x, y, text, critical }: { x: number; y: number; text: string; critical?: boolean }) {
+function Notice({ x, y, text, k, critical }: { x: number; y: number; text: string; k: number; critical?: boolean }) {
   const w = text.length * 6.9 + 22;
   return (
-    <g transform={`translate(${Math.max(8, x - w / 2)},${y})`} className={`st-notice ${critical ? 'critical' : ''}`} pointerEvents="none">
+    <g transform={`translate(${Math.max(16, x - (w * k) / 2)},${y}) scale(${k})`} className={`st-notice ${critical ? 'critical' : ''}`} pointerEvents="none">
       <rect width={w} height={22} rx={6} />
       <text x={w / 2} y={15} textAnchor="middle">
         {text}
@@ -151,8 +244,66 @@ function Notice({ x, y, text, critical }: { x: number; y: number; text: string; 
 
 const MODE_TEXT = { 'grid-connected': 'Connected to the grid', islanded: 'Running as an island', blackout: 'No voltage' };
 
+/** Part of the site shown in one picture, in site coordinates. */
+interface View {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  plots: PlotId[];
+}
+const WHOLE: View = { x: 0, y: TOP, w: W, h: H - TOP, plots: ['grid', 'solar', 'wind', 'storage', 'diesel', 'town'] };
+/** Narrow screens show the same site in two pieces, cut between the wind farm and the battery. */
+const PIECES: View[] = [
+  { x: 12, y: 58, w: 560, h: 446, plots: ['grid', 'solar', 'wind'] },
+  { x: 572, y: 226, w: 614, h: 278, plots: ['storage', 'diesel', 'town'] },
+];
+/** Side by side, the second piece shows more sky so that both have the same height. */
+const PIECES_WIDE: View[] = [PIECES[0], { ...PIECES[1], y: 15, h: 489 }];
+const SIDE_BY_SIDE_FROM = 560;
+
 export function SiteTwin({ s }: { s: SimState }) {
-  const nav = useNavigate();
+  const [box, width] = useWidth();
+  const cards = readings(s);
+  const wide = width >= SIDE_BY_SIDE_FROM;
+  const volts = `${(s.bus.voltagePu * SITE.mediumKV).toFixed(2)} kV · ${s.bus.frequency.toFixed(2)} Hz`;
+  return (
+    <div ref={box}>
+      {width >= COMPACT_BELOW && <Scene s={s} cards={cards} view={WHOLE} />}
+      {width > 0 && width < COMPACT_BELOW && (
+        <div className={`site-pieces ${wide ? 'wide' : ''}`}>
+          {(wide ? PIECES_WIDE : PIECES).map((view) => (
+            <div key={view.x} className="site-piece">
+              <Scene s={s} cards={cards} view={view} compact />
+              <div className="site-cards">
+                {cards
+                  .filter((r) => view.plots.includes(r.id))
+                  .map((r) => (
+                    <Link key={r.id} to={r.page} className="site-card">
+                      <span className="site-card-title">
+                        <i style={{ background: r.color }} />
+                        {r.id === 'diesel' ? 'Diesel' : r.title}
+                      </span>
+                      <strong>{r.value}</strong>
+                      <span className={r.warn ? 'warn' : ''}>{r.detail}</span>
+                    </Link>
+                  ))}
+              </div>
+            </div>
+          ))}
+          <p className="site-foot">
+            <strong>11 kV site ring</strong> {MODE_TEXT[s.bus.mode]}
+            {s.bus.mode !== 'blackout' && ` · ${volts}`}
+            <br />
+            Arrow down: power into the ring. Arrow up: power out of the ring.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Scene({ s, cards, view, compact = false }: { s: SimState; cards: Reading[]; view: View; compact?: boolean }) {
   const hour = hourOfDay(s.t);
   const elev = s.weather.sunElevation;
   const [skyTop, skyBottom] = skyColors(elev, s.weather.cloudCover);
@@ -166,10 +317,11 @@ export function SiteTwin({ s }: { s: SimState }) {
   const c: Shade = (day, dark) => mix(dark, day, daylight);
 
   // sun & moon positions along a simple arc
-  const sunX = 60 + ((hour - 5) / 14) * (W - 120);
+  const sky = (k: number) => view.x + 60 + k * (view.w - 120);
+  const sunX = sky((hour - 5) / 14);
   const sunY = HORIZON - Math.max(-30, elev) * 3.1;
   const moonHour = (hour + 12) % 24;
-  const moonX = 60 + ((moonHour - 5) / 14) * (W - 120);
+  const moonX = sky((moonHour - 5) / 14);
   const moonY = HORIZON - (moonHour > 5 && moonHour < 19 ? Math.sin(((moonHour - 5) / 14) * Math.PI) * 250 : -90);
 
   const clouds = useMemo(() => Array.from({ length: 9 }, (_, i) => ({ y: 84 + ((i * 53) % 100), scale: 0.7 + ((i * 37) % 10) / 12 })), []);
@@ -180,22 +332,41 @@ export function SiteTwin({ s }: { s: SimState }) {
         return { x: rnd(12.9898) * W, y: TOP + rnd(78.233) * 250, r: 0.5 + rnd(39.425) * 0.9 };
       }), []);
 
-  const pvRated = s.pvArrays.reduce((a, p) => a + p.ratedKWp, 0);
-  const pvGlow = Math.min(1, f.pv / Math.max(1, pvRated));
-  const running = s.diesels.filter((d) => d.state === 'running').length;
-  const parked = s.turbines.some((t) => t.status === 'stopped');
-  const dark = energised ? s.feeders.filter((x) => x.shed || x.breaker !== 'closed').length : s.feeders.length;
-  const grid = s.grid.breakerClosed ? s.grid.powerKW : 0;
-  const battery = energised && b.enabled ? b.powerKW : 0;
-  const kW = (p: number) => `${fmt(Math.abs(p))} kW`;
+  const pvGlow = Math.min(1, f.pv / Math.max(1, s.pvArrays.reduce((a, p) => a + p.ratedKWp, 0)));
+  const parked = s.turbines.some((x) => x.status === 'stopped');
 
   // what each length of the ring carries, added up from the grid intake towards the town
   const nodes = Object.values(PLOT).map((p) => p.x);
-  const feeds = [grid, f.pv, f.wind, battery, f.diesel];
+  const feeds = cards.slice(0, 5).map((r) => r.power);
   const carried = feeds.map((_, i) => feeds.slice(0, i + 1).reduce((a, p) => a + p, 0));
 
+  const has = (id: PlotId) => view.plots.includes(id);
+  const art: Record<PlotId, () => ReactNode> = {
+    grid: () => <Substation x={PLOT.grid.x} live={s.grid.available} c={c} />,
+    solar: () => (
+      <>
+        <SolarField x={PLOT.solar.x} c={c} />
+        {/* light on the panels: more and brighter marks with more irradiance */}
+        {s.weather.irradiance > 40 && (
+          <g className="st-rays" opacity={Math.min(0.9, 0.15 + s.weather.irradiance / 1100)}>
+            {Array.from({ length: 6 }, (_, i) => {
+              const x = PLOT.solar.x - 70 + i * 25;
+              return <line key={i} x1={x + (sunX - x) * 0.24} y1={350 + (sunY - 350) * 0.24} x2={x} y2={350} />;
+            })}
+          </g>
+        )}
+        {pvGlow > 0.05 && <path d="M207,404 L214,353 H352 L359,404 Z" fill="#ffe9a8" opacity={pvGlow * 0.16} pointerEvents="none" />}
+      </>
+    ),
+    wind: () => <WindFarm x={PLOT.wind.x} turbines={s.turbines} c={c} />,
+    storage: () => <BatteryYard x={PLOT.storage.x} soc={b.soc} low={b.soc < s.controls.reserveSoc} c={c} />,
+    diesel: () => <DieselYard x={PLOT.diesel.x} diesels={s.diesels} c={c} />,
+    town: () => <Town x={PLOT.town.x} s={s} night={elev < 2} c={c} />,
+  };
+  const k = compact ? 1.5 : 1;
+
   return (
-    <svg viewBox={`0 ${TOP} ${W} ${H - TOP}`} className="site" role="group" aria-label="Illustrated digital twin of the microgrid site">
+    <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="site" role="group" aria-label="Illustrated digital twin of the microgrid site">
       <defs>
         <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor={skyTop} />
@@ -246,13 +417,13 @@ export function SiteTwin({ s }: { s: SimState }) {
           <circle key={i} cx={st.x} cy={st.y} r={st.r} fill="#dbe7ff" className="st-star" style={{ animationDelay: `${(i % 7) * 0.4}s` }} />
         ))}
       </g>
-      {elev > -8 && (
+      {elev > -8 && has('grid') && (
         <g className="st-orb" transform={`translate(${sunX},${sunY})`} opacity={1 - s.weather.cloudCover * 0.6}>
           <circle r={70} fill="url(#sunglow)" />
           <circle r={18} fill="#fff0b8" />
         </g>
       )}
-      {night && moonY < HORIZON && (
+      {night && moonY < HORIZON && has('grid') && (
         <g className="st-orb" transform={`translate(${moonX},${moonY})`}>
           <path d="M4,-13.5 A14,14 0 1 0 13,6 A11,11 0 0 1 4,-13.5 Z" fill="#e8edf7" />
         </g>
@@ -291,93 +462,14 @@ export function SiteTwin({ s }: { s: SimState }) {
       <path d={`M${nodes[0]},${RING_Y} H${nodes[5]}`} className={`st-ring ${s.bus.mode}`} />
       {energised && carried.map((p, i) => <FlowPath key={i} d={`M${nodes[i] + 9},${RING_Y} H${nodes[i + 1] - 9}`} power={p} color="#ffffff" scale={0.75} />)}
 
-      {/* ── six plots ── */}
-      <Plot
-        at={PLOT.grid}
-        title="Utility grid"
-        value={kW(grid)}
-        detail={!s.grid.available ? 'Outage on the utility line' : !s.grid.breakerClosed ? 'Breaker open' : grid > 0.5 ? 'Importing' : grid < -0.5 ? 'Exporting' : 'Connected, no exchange'}
-        warn={!s.grid.available || !s.grid.breakerClosed}
-        power={grid}
-        live={s.grid.breakerClosed}
-        color={SOURCE_COLORS.grid}
-        open={() => nav('/grid')}
-      >
-        <Substation x={PLOT.grid.x} live={s.grid.available} c={c} />
-      </Plot>
-      <Plot
-        at={PLOT.solar}
-        title="Solar field"
-        value={kW(f.pv)}
-        detail={f.pv < 0.5 && elev <= 0 ? `No sun · ${fmt(pvRated)} kWp` : `${fmt((f.pv / Math.max(1, pvRated)) * 100)} % of ${fmt(pvRated)} kWp`}
-        power={f.pv}
-        live={energised}
-        color={SOURCE_COLORS.pv}
-        open={() => nav('/solar')}
-      >
-        <SolarField x={PLOT.solar.x} c={c} />
-        {/* light on the panels: more and brighter marks with more irradiance */}
-        {s.weather.irradiance > 40 && (
-          <g className="st-rays" opacity={Math.min(0.9, 0.15 + s.weather.irradiance / 1100)}>
-            {Array.from({ length: 6 }, (_, i) => {
-              const x = PLOT.solar.x - 70 + i * 25;
-              return <line key={i} x1={x + (sunX - x) * 0.24} y1={350 + (sunY - 350) * 0.24} x2={x} y2={350} />;
-            })}
-          </g>
-        )}
-        {pvGlow > 0.05 && <path d="M207,404 L214,353 H352 L359,404 Z" fill="#ffe9a8" opacity={pvGlow * 0.16} pointerEvents="none" />}
-      </Plot>
-      <Plot
-        at={PLOT.wind}
-        title="Wind farm"
-        value={kW(f.wind)}
-        detail={`${s.turbines.length} × ${fmt(s.turbines[0]?.ratedKW ?? 0)} kW · ${s.weather.windSpeed.toFixed(1)} m/s`}
-        warn={parked}
-        power={f.wind}
-        live={energised}
-        color={SOURCE_COLORS.wind}
-        open={() => nav('/wind')}
-      >
-        <WindFarm x={PLOT.wind.x} turbines={s.turbines} c={c} />
-      </Plot>
-      <Plot
-        at={PLOT.storage}
-        title="Battery"
-        value={kW(battery)}
-        detail={`${!b.enabled ? 'Switched off' : battery < -0.5 ? 'Charging' : battery > 0.5 ? 'Discharging' : 'Idle'} · ${fmt(b.soc * 100)} % full`}
-        warn={!b.enabled || b.soc < s.controls.reserveSoc}
-        power={battery}
-        live={energised && b.enabled}
-        color={SOURCE_COLORS.battery}
-        open={() => nav('/storage')}
-      >
-        <BatteryYard x={PLOT.storage.x} soc={b.soc} low={b.soc < s.controls.reserveSoc} c={c} />
-      </Plot>
-      <Plot
-        at={PLOT.diesel}
-        title="Diesel generators"
-        value={kW(f.diesel)}
-        detail={running ? `${running} of ${s.diesels.length} running` : s.diesels.some((d) => d.state === 'starting') ? 'Starting' : `Standby · ${s.diesels.length} units`}
-        power={f.diesel}
-        live={running > 0}
-        color={SOURCE_COLORS.diesel}
-        open={() => nav('/diesel')}
-      >
-        <DieselYard x={PLOT.diesel.x} diesels={s.diesels} c={c} />
-      </Plot>
-      <Plot
-        at={PLOT.town}
-        title="Town"
-        value={kW(energised ? f.load : 0)}
-        detail={dark ? `${dark} of ${s.feeders.length} feeders without supply` : `All ${s.feeders.length} feeders supplied`}
-        warn={dark > 0}
-        power={-f.load}
-        live={energised}
-        color={SOURCE_COLORS.load}
-        open={() => nav('/loads')}
-      >
-        <Town x={PLOT.town.x} s={s} night={elev < 2} c={c} />
-      </Plot>
+      {/* ── the plots ── */}
+      {cards
+        .filter((r) => has(r.id))
+        .map((r) => (
+          <Plot key={r.id} r={r} compact={compact}>
+            {art[r.id]()}
+          </Plot>
+        ))}
 
       {/* switchgear where each plot joins the ring */}
       {nodes.map((x) => (
@@ -393,19 +485,23 @@ export function SiteTwin({ s }: { s: SimState }) {
         </g>
       )}
 
-      {!s.grid.available && <Notice x={PLOT.grid.x} y={192} text="UTILITY OUTAGE" critical />}
-      {parked && <Notice x={PLOT.wind.x} y={66} text="PARKED: HIGH WIND" />}
-      {!energised && <Notice x={PLOT.town.x} y={246} text="BLACKOUT" critical />}
+      {!s.grid.available && <Notice k={k} x={PLOT.grid.x} y={214 - 22 * k} text="UTILITY OUTAGE" critical />}
+      {parked && has('wind') && <Notice k={k} x={PLOT.wind.x} y={66} text="PARKED: HIGH WIND" />}
+      {!energised && <Notice k={k} x={PLOT.town.x} y={268 - 22 * k} text="BLACKOUT" critical />}
 
-      <text x={PLOT.grid.x - PLOT.grid.w / 2} y={600} className="st-foot">
-        <tspan className="st-foot-strong">11 kV site ring</tspan>
-        <tspan dx={12}>{MODE_TEXT[s.bus.mode]}</tspan>
-        {energised && <tspan dx={12}>{`${(s.bus.voltagePu * SITE.mediumKV).toFixed(2)} kV`}</tspan>}
-        {energised && <tspan dx={12}>{`${s.bus.frequency.toFixed(2)} Hz`}</tspan>}
-      </text>
-      <text x={PLOT.town.x + PLOT.town.w / 2} y={600} textAnchor="end" className="st-foot">
-        Arrow down: power into the ring. Arrow up: power out of the ring.
-      </text>
+      {!compact && (
+        <>
+          <text x={PLOT.grid.x - PLOT.grid.w / 2} y={600} className="st-foot">
+            <tspan className="st-foot-strong">11 kV site ring</tspan>
+            <tspan dx={12}>{MODE_TEXT[s.bus.mode]}</tspan>
+            {energised && <tspan dx={12}>{`${(s.bus.voltagePu * SITE.mediumKV).toFixed(2)} kV`}</tspan>}
+            {energised && <tspan dx={12}>{`${s.bus.frequency.toFixed(2)} Hz`}</tspan>}
+          </text>
+          <text x={PLOT.town.x + PLOT.town.w / 2} y={600} textAnchor="end" className="st-foot">
+            Arrow down: power into the ring. Arrow up: power out of the ring.
+          </text>
+        </>
+      )}
     </svg>
   );
 }

@@ -12,13 +12,8 @@
 }
 
 /* wide diagrams stay scrollable, but at a more readable scale */
-@media (max-width: 760px) {
-  .site {
-    min-width: 1000px;
-  }
-  .nw-scroll,
-  .how-pic,
-  .site-wrap {
+@media (max-width: 900px) {
+  .nw-scroll {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
@@ -209,9 +204,63 @@
     white-space: nowrap;
   }
 
-  /* bigger touch targets for small buttons */
+  /* the first column stays in view while the rest of the table is swiped */
+  .table-wrap table.data :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 128px;
+    max-width: 150px;
+    white-space: normal;
+    background: var(--surface-1);
+    box-shadow: 1px 0 0 var(--border);
+  }
+
+  /* groups of readings share the row in pairs */
+  .grid.cols-3:has(> .stat) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid:is(.cols-3, .cols-4, .cols-5, .cols-6) > .stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* bigger touch targets: small buttons, sliders and switches */
   .btn.sm {
-    height: 32px;
+    height: 34px;
+  }
+  .btn.icon.sm {
+    width: 34px;
+  }
+  input[type='range'] {
+    height: 30px;
+    background-size: 100% 6px;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  input[type='range']::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+  }
+  .switch::before {
+    content: '';
+    position: absolute;
+    inset: -13px -8px;
+  }
+
+  /* smaller type makes iPhones zoom in when a field gets the focus */
+  :is(input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea) {
+    font-size: 16px;
+    min-height: 40px;
+  }
+
+  .segmented button {
+    padding: 0 8px;
+    font-size: 11.5px;
   }
 
   .app-footer {
@@ -223,6 +272,10 @@
 
 /* very narrow phones (iPhone SE, small Android) */
 @media (max-width: 380px) {
+  .segmented button {
+    padding: 0 6px;
+    font-size: 11px;
+  }
   .clock .date {
     display: none;
   }
@@ -259,7 +312,8 @@
     text-overflow: ellipsis;
     font-size: 11.5px;
   }
-  .iso-pill {
+  .iso-pill,
+  .iso-scene text {
     display: none;
   }
   .iso-big {
@@ -389,5 +443,21 @@
   }
   .main {
     padding-bottom: 0 !important;
+  }
+}
+
+/* tablets: the top bar holds the page name and the controls, nothing that would overlap */
+@media (max-width: 1100px) {
+  .crumbs > .hide-sm {
+    display: none;
+  }
+  .clock .date {
+    white-space: nowrap;
+  }
+}
+/* between phone and tablet the speed buttons need the room; the page header names the page */
+@media (min-width: 641px) and (max-width: 860px) {
+  .crumbs {
+    display: none;
   }
 }

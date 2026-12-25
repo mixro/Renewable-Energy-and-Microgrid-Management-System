@@ -33,10 +33,7 @@ export default function Site() {
       />
       <StatusBanner />
       <Card title="Site digital twin" icon={<Map size={16} />} subtitle={`${formatClock(s.t)} · ${day ? `sun ${fmt(s.weather.sunElevation)}° above horizon` : 'night'} · ${fmt(s.weather.cloudCover * 100)} % cloud`}>
-        <p className="swipe-hint">Swipe sideways to see the whole site</p>
-        <div className="site-wrap">
-          <SiteTwin s={s} />
-        </div>
+        <SiteTwin s={s} />
       </Card>
       <div className="grid cols-4">
         <Stat label="Irradiance" icon={<Sun size={14} />} color={SOURCE_COLORS.pv} value={fmt(s.weather.irradiance)} unit="W/m²" foot={`Clear sky ${fmt(s.weather.clearSky)} W/m²`} />

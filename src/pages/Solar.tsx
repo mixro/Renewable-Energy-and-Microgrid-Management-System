@@ -42,7 +42,7 @@ export default function Solar() {
         <Stat label="Irradiance" icon={<Sun size={14} />} color={PV} value={fmt(s.weather.irradiance)} unit="W/m²" foot={`Clear sky ${fmt(s.weather.clearSky)} W/m² · sun ${fmt(Math.max(0, s.weather.sunElevation))}°`} />
         <Stat label="Cloud cover" icon={<CloudSun size={14} />} color="var(--text-secondary)" value={fmt(s.weather.cloudCover * 100)} unit="%" foot={s.overrides.cloudCover !== null ? 'Manual override active' : 'Stochastic weather model'} />
         <Stat label="Cell temperature" icon={<Thermometer size={14} />} color="var(--st-warn)" value={avgCell.toFixed(1)} unit="°C" foot={`Ambient ${s.weather.ambientTemp.toFixed(1)} °C · −0.35 %/°C`} />
-        <Stat label="Conversion η" icon={<Cpu size={14} />} color="var(--accent)" value={eff ? (eff * 100).toFixed(1) : '—'} unit={eff ? '%' : undefined} foot={`DC ${fmt(dc)} kW → AC ${fmt(ac)} kW`} />
+        <Stat label="Efficiency" icon={<Cpu size={14} />} color="var(--accent)" value={eff ? (eff * 100).toFixed(1) : '—'} unit={eff ? '%' : undefined} foot={`DC ${fmt(dc)} kW → AC ${fmt(ac)} kW`} />
         <Stat label="Specific yield" icon={<TrendingUp size={14} />} color={PV} value={yieldToday.toFixed(2)} unit="kWh/kWp" foot={`${fmt(s.today.pv)} kWh today · CF ${fmt((yieldToday / hoursToday) * 100)} %`} />
       </div>
 

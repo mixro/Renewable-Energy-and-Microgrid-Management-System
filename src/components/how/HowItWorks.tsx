@@ -6,7 +6,7 @@ import type { SimState } from '@/sim/types';
 import { formatDuration } from '@/sim/time';
 import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt } from '@/utils/format';
-import { HowCard, Stream, Wave } from './shared';
+import { Fold, HowCard, HowPicture, Stream, Wave } from './shared';
 
 const Arrow = ({ x, y }: { x: number; y: number }) => <path d={`M${x},${y} h18 m-6,-5 l6,5 l-6,5`} className="how-arrow" />;
 
@@ -28,7 +28,7 @@ export function SolarHow({ s }: { s: SimState }) {
         { h: 'Alternating current leaves', t: `${fmt(ac)} kW at 50 Hz, in step with the network.` },
       ]}
     >
-      <svg viewBox="0 0 860 230" role="img" aria-label="Animation: light on a solar cell, direct current, inverter and alternating current">
+      <HowPicture label="Animation: light on a solar cell, direct current, inverter and alternating current" left={[4, 476]} right={[488, 360]}>
         <circle cx={48} cy={34} r={20} fill="#ffd257" opacity={0.25 + 0.75 * light} />
         <Stream from={[64, 48]} to={[150, 128]} count={5} rate={light > 0.01 ? 90 : 0} color="#ffd257" r={1.4 + 2 * light} lanes={[-34, -12, 10, 32]} />
         <g transform="translate(70,120)">
@@ -49,6 +49,7 @@ export function SolarHow({ s }: { s: SimState }) {
           </text>
         </g>
         <Arrow x={458} y={150} />
+        <Fold />
         <g transform="translate(492,0)">
           <rect y={98} width={96} height={96} rx={12} className="how-box" />
           <Pulses x={12} y={146} w={72} on={ac > 0.5} />
@@ -65,7 +66,7 @@ export function SolarHow({ s }: { s: SimState }) {
             Alternating current (AC)
           </text>
         </g>
-      </svg>
+      </HowPicture>
     </HowCard>
   );
 }
@@ -115,7 +116,7 @@ export function WindHow({ s }: { s: SimState }) {
         { h: 'The converter cleans it up', t: `${fmt(t.powerKW)} kW leaves at a steady 50 Hz.` },
       ]}
     >
-      <svg viewBox="0 0 860 230" role="img" aria-label="Animation: wind turns a rotor, a generator and a converter feed the network">
+      <HowPicture label="Animation: wind turns a rotor, a generator and a converter feed the network" left={[0, 464]} right={[466, 386]}>
         <Stream from={[4, 74]} to={[210, 74]} count={5} rate={v * 13} color="var(--text-muted)" r={2} lanes={[-52, -34, -14, 8, 28, 48]} />
         <path d="M118,208 L122.5,84 h5 L132,208 Z" fill="var(--text-secondary)" />
         <g transform="translate(125,80)">
@@ -150,6 +151,7 @@ export function WindHow({ s }: { s: SimState }) {
           </text>
         </g>
         <Arrow x={440} y={126} />
+        <Fold />
         <g transform="translate(472,0)">
           <rect y={70} width={146} height={112} rx={8} className="how-scope" />
           <Wave x={10} y={126} w={126} amp={spinning ? 14 + 26 * Math.sqrt(ratio) : 0} cycles={1 + 2.6 * Math.min(1, v / t.ratedSpeed)} speed={0.15 + v * 0.05} color="var(--text-secondary)" />
@@ -165,7 +167,7 @@ export function WindHow({ s }: { s: SimState }) {
             50 Hz to the network
           </text>
         </g>
-      </svg>
+      </HowPicture>
     </HowCard>
   );
 }
@@ -200,7 +202,7 @@ export function BatteryHow({ s }: { s: SimState }) {
         },
       ]}
     >
-      <svg viewBox="0 0 860 230" role="img" aria-label="Animation: lithium ions moving between the electrodes of a battery cell">
+      <HowPicture label="Animation: lithium ions moving between the electrodes of a battery cell" left={[108, 464]} right={[576, 262]}>
         <rect x={120} y={50} width={124} height={150} rx={8} className="how-box" />
         <rect x={400} y={50} width={124} height={150} rx={8} className="how-box" />
         <rect x={244} y={50} width={156} height={150} className="how-electrolyte" />
@@ -214,12 +216,13 @@ export function BatteryHow({ s }: { s: SimState }) {
           Graphite anode (−)
         </text>
         <text x={322} y={220} textAnchor="middle" className="how-label">
-          Electrolyte and separator
+          Electrolyte
         </text>
         <text x={462} y={220} textAnchor="middle" className="how-label">
           LFP cathode (+)
         </text>
         <Arrow x={546} y={125} />
+        <Fold />
         <g transform="translate(582,0)">
           <rect y={50} width={250} height={150} rx={8} className="how-scope" />
           <line x1={10} x2={240} y1={125} y2={125} className="how-axis" />
@@ -229,7 +232,7 @@ export function BatteryHow({ s }: { s: SimState }) {
             Network voltage (grey) and battery current
           </text>
         </g>
-      </svg>
+      </HowPicture>
     </HowCard>
   );
 }
@@ -262,7 +265,7 @@ export function DieselHow({ s }: { s: SimState }) {
         { h: 'Cool down', t: 'Two minutes without load let the turbocharger cool before the stop.' },
       ]}
     >
-      <svg viewBox="0 0 860 230" role="img" aria-label="Animation: engine, speed gauge and start sequence of a diesel genset">
+      <HowPicture label="Animation: engine, speed gauge and start sequence of a diesel genset" left={[32, 472]} right={[536, 210]}>
         <g transform="translate(40,34)">
           <rect y={28} width={170} height={94} rx={8} className="how-box" />
           <g ref={crank} transform="translate(18,70)">
@@ -307,6 +310,7 @@ export function DieselHow({ s }: { s: SimState }) {
             Speed, rpm × 100
           </text>
         </g>
+        <Fold />
         <g transform="translate(540,60)">
           {DG_STAGES.map((l, i) => (
             <g key={l} transform={`translate(0,${i * 34})`} className={`how-stage ${i === stage ? (d.state === 'fault' ? 'fault' : 'on') : ''}`}>
@@ -319,7 +323,7 @@ export function DieselHow({ s }: { s: SimState }) {
             </g>
           ))}
         </g>
-      </svg>
+      </HowPicture>
     </HowCard>
   );
 }
@@ -382,7 +386,7 @@ export function SyncHow({ s }: { s: SimState }) {
         },
       ]}
     >
-      <svg viewBox="0 0 860 230" role="img" aria-label="Synchroscope with two voltage waves">
+      <HowPicture label="Synchroscope with two voltage waves" left={[56, 306]} right={[452, 386]}>
         <g transform="translate(150,112)">
           <circle r={88} className="how-scope" />
           <path d="M0,0 L-15.3,-86.7 A88,88 0 0 1 15.3,-86.7 Z" fill="var(--st-good)" opacity={0.3} />
@@ -407,10 +411,11 @@ export function SyncHow({ s }: { s: SimState }) {
             Sync lamp
           </text>
         </g>
+        <Fold />
         <rect x={460} y={40} width={370} height={144} rx={8} className="how-scope" />
         <path ref={util} d={sine(0)} fill="none" stroke="var(--text-muted)" strokeWidth={5} />
         <path ref={wave} d={sine(1)} fill="none" stroke="var(--c-grid)" strokeWidth={2.4} />
-      </svg>
+      </HowPicture>
       <div className="how-try">
         <Slider label="Microgrid speed against the utility" min={-0.5} max={0.5} step={0.01} value={slip} display={`${slip > 0 ? '+' : ''}${slip.toFixed(2)} Hz`} onChange={setSlip} />
         {held === null ? (
@@ -493,7 +498,7 @@ export function BalanceHow() {
         { h: 'Without shedding', t: 'Below 47.5 Hz every source disconnects to protect itself, and that is a blackout.' },
       ]}
     >
-      <svg viewBox="0 0 860 230" role="img" aria-label="Balance between generation and demand with a frequency scale">
+      <HowPicture label="Balance between generation and demand with a frequency scale" left={[36, 428]} right={[444, 408]}>
         <path d="M250,196 L230,212 H270 Z" fill="var(--text-muted)" />
         <line x1={250} x2={250} y1={100} y2={198} stroke="var(--text-muted)" strokeWidth={5} />
         <g transform="translate(250,100)">
@@ -521,6 +526,7 @@ export function BalanceHow() {
             </g>
           </g>
         </g>
+        <Fold />
         <g>
           <rect x={560} y={30} width={26} height={150} rx={6} className="how-scope" />
           <rect x={560} y={y(50.5)} width={26} height={y(49.5) - y(50.5)} fill="var(--st-good)" opacity={0.25} />
@@ -556,7 +562,7 @@ export function BalanceHow() {
             </g>
           ))}
         </g>
-      </svg>
+      </HowPicture>
       <div className="how-try">
         <Slider label="Demand on the island" min={300} max={900} step={10} value={load} display={`${load} kW`} onChange={setLoad} />
         <ToggleRow label="Automatic load shedding" on={auto} onChange={setAuto} />
