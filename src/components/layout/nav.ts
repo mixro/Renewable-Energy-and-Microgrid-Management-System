@@ -7,6 +7,7 @@ import {
   FlaskConical,
   Fuel,
   Gauge,
+  GraduationCap,
   LineChart,
   Map,
   Settings2,
@@ -35,6 +36,10 @@ export const NAV: { section: string; items: NavItem[] }[] = [
       { to: '/analytics', label: 'Analytics & reports', icon: BarChart3, description: 'KPIs, multi-day backtests, strategy comparison and printable reports' },
       { to: '/events', label: 'Event log', icon: ScrollText, description: 'Alarms, switching operations and EMS decisions' },
     ],
+  },
+  {
+    section: 'Learn',
+    items: [{ to: '/learn', label: 'Learning center', icon: GraduationCap, description: 'Step-by-step lessons on the running microgrid' }],
   },
   {
     section: 'Assets',

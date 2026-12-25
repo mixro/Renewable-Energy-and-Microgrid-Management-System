@@ -4,6 +4,9 @@ import { useSpark } from '@/state/useSpark';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { Stat } from '@/components/ui/Stat';
+import { LearnInvite } from '@/learn/LessonBar';
+import { useLearn } from '@/learn/LearnContext';
+import { useProgress } from '@/learn/progress';
 import { NetworkView } from '@/components/network/NetworkView';
 import { PowerBalanceChart } from '@/components/panels/PowerBalanceChart';
 import { EventFeed } from '@/components/panels/EventFeed';
@@ -19,6 +22,8 @@ import { hourOfDay } from '@/sim/time';
 
 export default function Overview() {
   const { state: s, history } = useSim();
+  const { lesson } = useLearn();
+  const { lessons } = useProgress();
   const b = s.batteries[0];
   const share = renewableShare(s.flows);
   const g = s.grid.powerKW;
@@ -54,6 +59,7 @@ export default function Overview() {
           </div>
         }
       />
+      {!lesson && !Object.keys(lessons).length && <LearnInvite />}
       <StatusBanner />
       <IsoPlantView s={s} />
       <div className="grid cols-6">

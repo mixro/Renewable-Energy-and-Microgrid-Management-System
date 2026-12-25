@@ -3,7 +3,7 @@ import { createInitialState, fastForward, step, toHistoryPoint } from '@/sim/eng
 import { DAY, dayIndex, hourOfDay } from '@/sim/time';
 import { generateForecast, type Forecast } from '@/sim/forecast';
 import { getScenario, startScenario, stopScenario } from '@/sim/scenarios';
-import { applyPlantConfig, loadPlantConfig, savePlantConfig, type PlantConfig } from '@/sim/plant';
+import { DEFAULT_PLANT, applyPlantConfig, loadPlantConfig, savePlantConfig, type PlantConfig } from '@/sim/plant';
 import type { HistoryPoint, SimState } from '@/sim/types';
 
 /** Wall-clock period of one simulation tick */
@@ -46,14 +46,18 @@ interface SimContextValue {
   /** Current plant sizing and a way to change it live */
   plant: PlantConfig;
   applyPlant: (c: PlantConfig) => void;
+  /** Restart with the standard plant at a given hour, so every student gets the same conditions */
+  prepare: (hour: number, change: (s: SimState) => SimState, speed: Speed) => void;
+  /** Leave the prepared exercise and go back to the user's own plant */
+  restore: () => void;
 }
 
 const SimContext = createContext<SimContextValue | null>(null);
 
-function boot(plant: PlantConfig) {
+function boot(plant: PlantConfig, seconds = PREFILL_S) {
   const init = applyPlantConfig(createInitialState(), plant);
   const dayAhead = generateForecast(init, 48);
-  const { state, points } = fastForward(init, PREFILL_S, SAMPLE_S);
+  const { state, points } = fastForward(init, seconds, SAMPLE_S);
   return { state, history: points, dayAhead };
 }
 
@@ -114,15 +118,35 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     [running, commit],
   );
 
-  const reset = useCallback(() => {
-    const b = boot(plant);
+  const load = useCallback((b: ReturnType<typeof boot>) => {
     stateRef.current = b.state;
     lastSampleRef.current = b.state.t;
     setState(b.state);
     setHistory(b.history);
     setDayAhead(b.dayAhead);
     setFast([]);
-  }, [plant]);
+  }, []);
+
+  const reset = useCallback(() => load(boot(plant)), [load, plant]);
+
+  const prepare = useCallback(
+    (hour: number, change: (s: SimState) => SimState, v: Speed) => {
+      const b = boot(DEFAULT_PLANT, hour * 3600);
+      setPlant(DEFAULT_PLANT);
+      load({ ...b, state: step({ ...change(b.state), events: [] }, 1) });
+      setSpeed(v);
+      setRunning(true);
+    },
+    [load],
+  );
+
+  const restore = useCallback(() => {
+    const own = loadPlantConfig();
+    setPlant(own);
+    load(boot(own));
+    setSpeed(300);
+    setRunning(true);
+  }, [load]);
 
   const applyPlant = useCallback(
     (c: PlantConfig) => {
@@ -170,8 +194,8 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   }, [commit]);
 
   const value = useMemo(
-    () => ({ state, history, fast, running, speed, setRunning, setSpeed, reset, update, jumpToHour, runScenario, stopScenario: stop, dayAhead, plant, applyPlant }),
-    [state, history, fast, running, speed, reset, update, jumpToHour, runScenario, stop, dayAhead, plant, applyPlant],
+    () => ({ state, history, fast, running, speed, setRunning, setSpeed, reset, update, jumpToHour, runScenario, stopScenario: stop, dayAhead, plant, applyPlant, prepare, restore }),
+    [state, history, fast, running, speed, reset, update, jumpToHour, runScenario, stop, dayAhead, plant, applyPlant, prepare, restore],
   );
   return <SimContext.Provider value={value}>{children}</SimContext.Provider>;
 }

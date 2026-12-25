@@ -5,6 +5,7 @@ import Overview from '@/pages/Overview';
 import NotFound from '@/pages/NotFound';
 
 const Network = lazy(() => import('@/pages/Network'));
+const Learn = lazy(() => import('@/pages/Learn'));
 const Solar = lazy(() => import('@/pages/Solar'));
 const Wind = lazy(() => import('@/pages/Wind'));
 const Storage = lazy(() => import('@/pages/Storage'));
@@ -25,6 +26,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<Overview />} />
           <Route path="network" element={<Network />} />
+          <Route path="learn" element={<Learn />} />
           <Route path="site" element={<Site />} />
           <Route path="solar" element={<Solar />} />
           <Route path="wind" element={<Wind />} />

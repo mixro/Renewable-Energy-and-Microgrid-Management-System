@@ -7,6 +7,7 @@ import { ALL_NAV } from './nav';
 const SHORT: Record<string, string> = {
   '/': 'Control',
   '/network': 'Network',
+  '/learn': 'Learn',
   '/site': 'Site',
   '/scenarios': 'Scenarios',
   '/forecast': 'Forecast',
