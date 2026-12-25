@@ -9,7 +9,7 @@ const SHORT: Record<string, string> = {
   '/network': 'Network',
   '/learn': 'Learn',
   '/site': 'Site',
-  '/scenarios': 'Scenarios',
+  '/scenarios': 'Simulate',
   '/forecast': 'Forecast',
   '/analytics': 'Analytics',
   '/events': 'Events',

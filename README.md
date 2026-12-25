@@ -15,7 +15,7 @@ starts diesel generators, sheds non-critical load and re-synchronises to the uti
 - **Control room** – isometric plant view, the network diagram, KPI tiles, power-balance chart, alarm feed.
 - **How it works** – every asset page has a moving explanation driven by the live values (cell to sine wave, cube law, lithium ions, genset start). Two trainers let students synchronise the breaker by hand and keep the frequency of an island in balance.
 - **Asset views** – Solar PV & inverters, wind turbines, battery storage, diesel generators, grid & transformers, load distribution.
-- **Scenarios** – changing solar irradiance, battery charging from surplus, grid failure, automatic source switching, storms.
+- **Simulation center** – ready-made scenarios: changing solar irradiance, battery charging from surplus, grid failure, automatic source switching, storms.
 - **Forecasting** – rolling 48-hour solar, wind and load forecast with P10–P90 bands, projected battery SoC and grid exchange, EMS advisories, and a day-ahead forecast scored against measurements (MAE, nMAE, bias, MAPE).
 - **Site twin** – illustrated live landscape of the plant: sky and sun follow the clock, clouds follow cloud cover and wind, rotors spin at the modelled rpm, gensets smoke when running, town lights go out when feeders are shed.
 - **Analytics & reports** – today's KPIs (renewable fraction, self-sufficiency, CO₂ avoided, savings vs grid-only, capacity factors), 3/7/14-day backtests comparing the three dispatch strategies under identical weather, daily ledger, CSV export and a print / PDF report.
