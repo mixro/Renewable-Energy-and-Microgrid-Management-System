@@ -19,20 +19,24 @@ import { applyDieselOutput, stepDieselState } from './models/diesel';
 import { stepInverter } from './models/inverter';
 import { profileAt } from './models/load';
 import { stepPVArray } from './models/pv';
+import { capacitorKvar, kvarOf, powerFactorOf } from './models/reactive';
 import { stepTransformer } from './models/transformer';
 import { stepTurbine } from './models/wind';
 import { clamp, gaussian, mulberry32 } from './random';
 import { advanceScenario } from './scenarios';
 import { log } from './events';
+import { findFault } from './faults';
 import { dayIndex, hourOfDay } from './time';
 import type {
   BusState,
   EnergyCounters,
   HistoryPoint,
+  Inverter,
   LoadFeeder,
   PowerFlows,
   Severity,
   SimState,
+  WindTurbine,
 } from './types';
 import { stepWeather } from './weather';
 
@@ -55,6 +59,8 @@ export function createInitialState(seed = 20261211): SimState {
     feeders: createFeeders(),
     bus: { mode: 'grid-connected', formingSource: 'grid', frequency: 50, voltagePu: 1, transient: 0 },
     flows: emptyFlows(),
+    reactive: { load: 0, capacitor: 0, source: 0, powerFactor: 1 },
+    faults: [],
     today: emptyCounters(),
     total: emptyCounters(),
     events: [],
@@ -95,24 +101,47 @@ export function step(prev: SimState, dtS: number): SimState {
 
   // ── 1. environment ──────────────────────────────────────────────────────
   const { weather, noise } = stepWeather(s, t, dtS, rand, overrides);
+  const has = (type: Parameters<typeof findFault>[1], target?: string) => findFault(s, type, target) !== undefined;
 
   // ── 2. demand ───────────────────────────────────────────────────────────
   const demandOf = (f: LoadFeeder) =>
     Math.max(0, f.baseKW * profileAt(f.profile, hour) * overrides.loadMultiplier * (1 + 0.025 * gaussian(rand)));
-  let feeders = s.feeders.map((f) => ({ ...f, demandKW: demandOf(f) }));
-  const demand = feeders.reduce((a, f) => a + f.demandKW, 0);
+  let feeders = s.feeders.map((f) => {
+    const trips = f.breaker === 'closed' && s.bus.mode !== 'blackout' && has('feeder-earth', f.id);
+    if (trips) emit('critical', f.name, 'Earth-fault protection (50N/51N) operated · feeder breaker tripped');
+    return { ...f, demandKW: demandOf(f), breaker: trips ? ('tripped' as const) : f.breaker };
+  });
+  const totalDemand = feeders.reduce((a, f) => a + f.demandKW, 0);
+  // only feeders with a closed breaker load the network
+  const demand = feeders.reduce((a, f) => a + (f.breaker === 'closed' ? f.demandKW : 0), 0);
   const lossesEstimate = s.flows.losses;
 
   // ── 3. available resources ──────────────────────────────────────────────
-  const pvArrays = s.pvArrays.map((a) => stepPVArray(a, weather));
+  const pvArrays = s.pvArrays.map((a) =>
+    has('pv-soiling', a.id) ? { ...stepPVArray({ ...a, soiling: 0.38 }, weather), soiling: a.soiling } : stepPVArray(a, weather),
+  );
   const dcFor = (invId: string) => pvArrays.filter((a) => a.inverterId === invId).reduce((x, a) => x + a.dcPowerKW, 0);
-  const invAvail = s.inverters.map((inv) => stepInverter(inv, dcFor(inv.id), null, weather.ambientTemp, dtS));
+  const runInverter = (inv: Inverter, setpoint: number | null): Inverter => {
+    const rise = has('inv-fan', inv.id) ? 85 : 28;
+    if (!has('inv-trip', inv.id)) return stepInverter(inv, dcFor(inv.id), setpoint, weather.ambientTemp, dtS, rise);
+    const off = stepInverter({ ...inv, enabled: false }, dcFor(inv.id), setpoint, weather.ambientTemp, dtS, rise);
+    return { ...off, enabled: inv.enabled, status: inv.enabled ? 'fault' : 'offline' };
+  };
+  const invAvail = s.inverters.map((inv) => runInverter(inv, null));
   const pvAvail = invAvail.reduce((x, i) => x + i.availableKW, 0);
-  const turbAvail = s.turbines.map((w) => stepTurbine(w, weather.windSpeed, null));
+  const runTurbine = (w: WindTurbine, setpoint: number | null): WindTurbine => {
+    if (has('wt-trip', w.id)) return { ...stepTurbine({ ...w, enabled: false }, weather.windSpeed, setpoint), enabled: w.enabled, status: w.enabled ? 'fault' : 'offline' };
+    if (!has('wt-yaw', w.id)) return stepTurbine(w, weather.windSpeed, setpoint);
+    // the nacelle points 35° away from the wind: the rotor only sees part of it
+    const seen = stepTurbine(w, weather.windSpeed * Math.cos((35 * Math.PI) / 180), setpoint);
+    return { ...seen, windSpeed: stepTurbine(w, weather.windSpeed, null).windSpeed };
+  };
+  const turbAvail = s.turbines.map((w) => runTurbine(w, null));
   const windAvail = turbAvail.reduce((x, w) => x + w.availableKW, 0);
   const renewable = pvAvail + windAvail;
 
-  const battery0 = s.batteries[0];
+  const bessTripped = has('bess-trip');
+  const battery0 = bessTripped ? { ...s.batteries[0], enabled: false } : s.batteries[0];
   const lim = batteryLimits(battery0, dtS);
   const eta = Math.sqrt(battery0.roundTripEff);
   const hours = dtS / 3600;
@@ -125,22 +154,35 @@ export function step(prev: SimState, dtS: number): SimState {
   const gridHealthy = !overrides.gridOutage;
   if (grid.available && !gridHealthy) {
     grid.available = false;
-    grid.breakerClosed = false;
     grid.resyncTimerS = 0;
-    transient = 1;
-    emit('critical', 'Grid', 'Utility grid failure detected · under-voltage on 11 kV intertie');
-    emit('warning', 'ATS', 'Main breaker CB-01 opened in 80 ms · microgrid islanded');
+    emit('critical', 'Grid', 'Utility grid failure detected · under-voltage on 33 kV intertie');
+    if (grid.breakerClosed) {
+      grid.breakerClosed = false;
+      transient = 1;
+      emit('warning', 'Protection', 'Loss of mains (27, 81R) · main breaker CB-01 opened in 80 ms · microgrid islanded');
+    }
   } else if (!grid.available && gridHealthy) {
     grid.available = true;
     grid.resyncTimerS = 0;
     emit('info', 'Grid', 'Utility voltage restored · 5 min stability timer started');
   }
-  if (grid.available && !grid.breakerClosed) {
+  if (grid.breakerClosed && controls.islandCommand) {
+    grid.breakerClosed = false;
+    transient = Math.max(transient, 0.25);
+    emit('info', 'EMS', 'Planned islanding on operator command · CB-01 opened');
+  }
+  if (grid.breakerClosed || controls.islandCommand) grid.resyncTimerS = 0;
+  else if (grid.available) {
+    const before = grid.resyncTimerS;
     grid.resyncTimerS += dtS;
+    if (has('sync-fail')) {
+      grid.resyncTimerS = Math.min(299, grid.resyncTimerS);
+      if (before < 299 && grid.resyncTimerS >= 299) emit('warning', 'Protection', 'Sync-check relay (25) gives no permission to close CB-01');
+    }
     if (grid.resyncTimerS >= 300) {
       grid.breakerClosed = true;
       transient = Math.max(transient, 0.45);
-      emit('success', 'ATS', 'Synchronised to utility (Δf < 0.1 Hz, Δφ < 10°) · CB-01 closed · grid-connected');
+      emit('success', 'Protection', 'Synchronised to utility (Δf < 0.1 Hz, Δφ < 10°) · CB-01 closed · grid-connected');
     }
   }
   const connected = grid.breakerClosed;
@@ -176,7 +218,10 @@ export function step(prev: SimState, dtS: number): SimState {
     }
   }
   // once back on the grid, gensets hand over immediately instead of waiting out the minimum run
-  let diesels = s.diesels.map((d, i) => stepDieselState(d, wantDiesel && i < dieselUnits, dtS, connected));
+  // a set that failed to start is skipped, so the next one takes its place (N+1)
+  const ready = s.diesels.filter((d) => d.enabled && d.fuelL > 0 && d.control !== 'manual-off' && !(d.state === 'fault' && has('dg-nostart', d.id)));
+  const called = new Set(ready.slice(0, dieselUnits).map((d) => d.id));
+  let diesels = s.diesels.map((d) => stepDieselState(d, wantDiesel && called.has(d.id), dtS, connected, has('dg-nostart', d.id)));
   diesels.forEach((d, i) => {
     const p = s.diesels[i];
     if (p.state !== d.state) {
@@ -184,7 +229,7 @@ export function step(prev: SimState, dtS: number): SimState {
       if (d.state === 'running') emit('success', d.name.split(' ·')[0], 'Running at 50 Hz · breaker closed onto bus');
       if (d.state === 'cooldown') emit('info', d.name.split(' ·')[0], 'Load transferred · cooling down before stop');
       if (d.state === 'off' && p.state === 'cooldown') emit('info', d.name.split(' ·')[0], 'Stopped · standby');
-      if (d.state === 'fault') emit('critical', d.name.split(' ·')[0], 'Fault · fuel exhausted');
+      if (d.state === 'fault') emit('critical', d.name.split(' ·')[0], d.fuelL <= 0 ? 'Fault · fuel exhausted' : 'Fail to start · overcrank lock-out after three attempts');
     }
   });
   const runningDiesels = diesels.filter((d) => d.state === 'running');
@@ -269,9 +314,9 @@ export function step(prev: SimState, dtS: number): SimState {
   const prevShed = new Map(s.feeders.map((f) => [f.id, f.shed]));
   let toShed = deficit;
   if (formingSource === 'none') {
-    feeders = feeders.map((f) => ({ ...f, shed: true, servedKW: 0 }));
+    feeders = feeders.map((f) => ({ ...f, shed: f.breaker === 'closed', servedKW: 0 }));
   } else if (controls.loadShedding && toShed > 0.5) {
-    const order = [...feeders].sort(
+    const order = feeders.filter((f) => f.breaker === 'closed').sort(
       (a, b) => SHED_ORDER[a.loadClass] - SHED_ORDER[b.loadClass] || b.demandKW - a.demandKW,
     );
     const shedIds = new Set<string>();
@@ -287,10 +332,10 @@ export function step(prev: SimState, dtS: number): SimState {
       battP -= Math.max(0, absorb);
       curtail += Math.max(0, extra - Math.max(0, absorb));
     }
-    feeders = feeders.map((f) => ({ ...f, shed: shedIds.has(f.id), servedKW: shedIds.has(f.id) ? 0 : f.demandKW }));
+    feeders = feeders.map((f) => ({ ...f, shed: shedIds.has(f.id), servedKW: shedIds.has(f.id) || f.breaker !== 'closed' ? 0 : f.demandKW }));
     deficit = Math.max(0, toShed);
   } else {
-    feeders = feeders.map((f) => ({ ...f, shed: false, servedKW: f.demandKW }));
+    feeders = feeders.map((f) => ({ ...f, shed: false, servedKW: f.breaker === 'closed' ? f.demandKW : 0 }));
   }
   if (deficit > 0.5 && formingSource !== 'none') {
     // proportional brown-out of the remaining feeders
@@ -309,20 +354,36 @@ export function step(prev: SimState, dtS: number): SimState {
   curtail = clamp(curtail, 0, renewable);
   const renewableFactor = renewable > 0 ? (renewable - curtail) / renewable : 0;
   const inverters = s.inverters.map((inv, i) =>
-    stepInverter(inv, invAvail[i].dcInKW, invAvail[i].availableKW * renewableFactor, weather.ambientTemp, dtS),
+    runInverter(inv, invAvail[i].availableKW * renewableFactor),
   );
-  const turbines = s.turbines.map((w, i) => stepTurbine(w, weather.windSpeed, turbAvail[i].availableKW * renewableFactor));
+  const turbines = s.turbines.map((w, i) => runTurbine(w, turbAvail[i].availableKW * renewableFactor));
+  inverters.forEach((inv, i) => {
+    if (inv.status === 'fault' && s.inverters[i].status !== 'fault') emit('critical', inv.name.split(' ·')[0], 'Inverter tripped · AC output lost');
+  });
+  turbines.forEach((w, i) => {
+    if (w.status === 'fault' && s.turbines[i].status !== 'fault') emit('critical', w.name.split(' ·')[0], 'Turbine tripped · rotor braked');
+  });
   const pvOut = inverters.reduce((x, i) => x + i.acOutKW, 0);
   const windOut = turbines.reduce((x, w) => x + w.powerKW, 0);
 
   const batteries = s.batteries.map((b, i) =>
-    i === 0 ? stepBattery(b, battP, weather.ambientTemp, dtS, !connected && formingSource === 'battery') : b,
+    i === 0 && !bessTripped ? stepBattery(b, battP, weather.ambientTemp, dtS, !connected && formingSource === 'battery', has('bess-cooling') ? 28 : 0) : b,
   );
+  if (bessTripped) {
+    if (s.batteries[0].status !== 'fault') emit('critical', 'BESS', 'Battery management system opened the DC contactors · storage lost');
+    batteries[0] = { ...batteries[0], powerKW: 0, mode: 'idle', gridForming: false, status: 'fault' };
+  }
   const dieselShare = (d: (typeof diesels)[number]) => (d.state === 'running' && dieselMax > 0 ? (dieselP * d.ratedKW) / dieselMax : 0);
   diesels = diesels.map((d) => applyDieselOutput(d, dieselShare(d), dtS));
   const dieselOut = diesels.reduce((x, d) => x + d.powerKW, 0);
 
+  feeders = feeders.map((f) => ({ ...f, kvar: kvarOf(f.servedKW, f.powerFactor) }));
   const served = feeders.reduce((a, f) => a + f.servedKW, 0);
+  // reactive power: loads draw it, the capacitor bank covers part, the grid or the forming source the rest
+  const loadKvar = feeders.reduce((a, f) => a + f.kvar, 0);
+  const capKvar = controls.pfCorrection && !has('cap-bank') ? capacitorKvar(served, loadKvar) : 0;
+  const sourceKvar = loadKvar - capKvar;
+  const reactive = { load: loadKvar, capacitor: capKvar, source: sourceKvar, powerFactor: powerFactorOf(served, sourceKvar) };
   // close the energy balance through the slack (grid when connected)
   if (connected) {
     const balance = served + lossesEstimate - pvOut - windOut - battP - dieselOut;
@@ -330,13 +391,19 @@ export function step(prev: SimState, dtS: number): SimState {
   } else {
     gridP = 0;
   }
-  grid = { ...grid, powerKW: gridP, status: !grid.available ? 'fault' : connected ? 'online' : 'standby' };
+  grid = { ...grid, powerKW: gridP, kvar: connected ? sourceKvar : 0, status: !grid.available ? 'fault' : connected ? 'online' : 'standby' };
 
   const energised = formingSource !== 'none';
   const transformers = s.transformers.map((tx) => {
-    const p = tx.carries === 'grid' ? gridP : tx.carries === 'load' ? served : pvOut + windOut;
+    const [p, q] = {
+      grid: [gridP, sourceKvar],
+      load: [served, sourceKvar],
+      generation: [pvOut + windOut, 0],
+      storage: [battP, formingSource === 'battery' ? sourceKvar : 0],
+      diesel: [dieselOut, formingSource === 'diesel' ? sourceKvar : 0],
+    }[tx.carries];
     const on = tx.carries === 'grid' ? connected : energised;
-    return stepTransformer(tx, p, weather.ambientTemp, on, dtS);
+    return stepTransformer(tx, p, q, weather.ambientTemp, on, dtS, has('tx-cooling', tx.id) ? 1.75 : 1);
   });
   const losses = transformers.reduce((x, tx) => x + tx.lossesKW, 0) + 0.012 * served;
 
@@ -348,13 +415,13 @@ export function step(prev: SimState, dtS: number): SimState {
     voltagePu = 0;
   } else if (connected) {
     frequency = 50 + 0.012 * gaussian(rand) - 0.25 * transient;
-    voltagePu = 1.0 + 0.004 * gaussian(rand) - 0.02 * Math.min(1, gridP / grid.importLimitKW) - 0.04 * transient;
+    voltagePu = 1.0 + 0.004 * gaussian(rand) - 0.02 * Math.min(1, gridP / grid.importLimitKW) - 0.01 * (sourceKvar / 200) - 0.04 * transient;
   } else {
     // droop: f = f0 - m·P (forming source), plus switching transient
     const formingLoad =
       formingSource === 'battery' ? battP / Math.max(1, battery0.maxDischargeKW) : dieselOut / Math.max(1, dieselMax);
     frequency = 50 - 0.25 * formingLoad + 0.02 * gaussian(rand) - 1.4 * transient;
-    voltagePu = 0.995 + 0.006 * gaussian(rand) - 0.025 * Math.abs(formingLoad) - 0.12 * transient;
+    voltagePu = 0.995 + 0.006 * gaussian(rand) - 0.025 * Math.abs(formingLoad) - 0.01 * (sourceKvar / 200) - 0.12 * transient;
     if (deficit > 1) frequency -= 0.3;
   }
   const bus: BusState = {
@@ -396,10 +463,10 @@ export function step(prev: SimState, dtS: number): SimState {
     gridExport: Math.max(0, -gridP),
     diesel: dieselOut,
     load: served,
-    demand,
+    demand: totalDemand,
     losses,
     curtailed: curtail,
-    unserved: Math.max(0, demand - served),
+    unserved: Math.max(0, totalDemand - served),
   };
   const fuelUsed = diesels.reduce((x, d, i) => x + (s.diesels[i].fuelL - d.fuelL), 0);
   const accumulate = (c: EnergyCounters): EnergyCounters => ({
@@ -422,12 +489,16 @@ export function step(prev: SimState, dtS: number): SimState {
     co2Kg: c.co2Kg + flows.gridImport * hours * SITE.gridEmissionFactor + fuelUsed * SITE.dieselEmissionPerL,
   });
   const newDay = dayIndex(t) !== dayIndex(s.t);
+  const leakL = (40 * dtS) / 3600;
+  diesels = diesels.map((d) => (has('dg-leak', d.id) ? { ...d, fuelL: Math.max(0, d.fuelL - leakL) } : d));
+  // a stuck irradiance sensor changes the reading, not the sun
+  const sensor = findFault(s, 'pyranometer');
 
   s = {
     ...s,
     t,
     tick: s.tick + 1,
-    weather,
+    weather: sensor ? { ...weather, irradiance: sensor.value ?? weather.irradiance } : weather,
     noise,
     pvArrays,
     inverters,
@@ -439,6 +510,7 @@ export function step(prev: SimState, dtS: number): SimState {
     feeders,
     bus,
     flows,
+    reactive,
     today: accumulate(newDay ? emptyCounters() : s.today),
     total: accumulate(s.total),
   };

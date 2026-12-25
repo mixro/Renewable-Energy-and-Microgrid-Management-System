@@ -139,9 +139,11 @@ export interface Transformer {
   noLoadLossKW: number;
   fullLoadLossKW: number;
   /** Which flow this transformer carries */
-  carries: 'grid' | 'load' | 'generation';
+  carries: 'grid' | 'load' | 'generation' | 'storage' | 'diesel';
   // live
   powerKW: number;
+  /** Reactive power through the transformer, kvar */
+  kvar: number;
   loadingPct: number;
   lossesKW: number;
   oilTemp: number;
@@ -156,6 +158,8 @@ export interface GridConnection {
   // live
   available: boolean;
   breakerClosed: boolean;
+  /** Reactive power supplied by the utility, kvar */
+  kvar: number;
   /** Sim-seconds the grid must stay healthy before re-synchronisation */
   resyncTimerS: number;
   powerKW: number;
@@ -164,6 +168,8 @@ export interface GridConnection {
 }
 
 export type LoadClass = 'critical' | 'essential' | 'deferrable';
+/** Position of a circuit breaker. A tripped breaker was opened by protection. */
+export type BreakerState = 'closed' | 'open' | 'tripped';
 export type LoadProfile = 'residential' | 'commercial' | 'industrial' | 'hospital' | 'water';
 
 export interface LoadFeeder {
@@ -172,9 +178,14 @@ export interface LoadFeeder {
   loadClass: LoadClass;
   profile: LoadProfile;
   baseKW: number;
+  /** Displacement power factor of the connected equipment (lagging) */
+  powerFactor: number;
+  breaker: BreakerState;
   // live
   demandKW: number;
   servedKW: number;
+  /** Reactive power drawn while served, kvar */
+  kvar: number;
   shed: boolean;
 }
 
@@ -202,6 +213,16 @@ export interface PowerFlows {
   losses: number;
   curtailed: number;
   unserved: number;
+}
+
+/** Reactive power balance on the load board, kvar (lagging positive). */
+export interface ReactiveState {
+  load: number;
+  capacitor: number;
+  /** What is left for the grid or the grid-forming source to supply */
+  source: number;
+  /** Power factor seen upstream of the capacitor bank */
+  powerFactor: number;
 }
 
 export interface EnergyCounters {
@@ -239,6 +260,10 @@ export interface Controls {
   exportAllowed: boolean;
   dieselAutoStart: boolean;
   loadShedding: boolean;
+  /** Automatic power factor correction (switched capacitor bank) */
+  pfCorrection: boolean;
+  /** Operator order to run as an island although the utility is healthy */
+  islandCommand: boolean;
 }
 
 /** What-if inputs applied on top of the physical models. `null` = model decides. */
@@ -249,9 +274,37 @@ export interface Overrides {
   gridOutage: boolean;
 }
 
+export type FaultType =
+  | 'inv-trip'
+  | 'inv-fan'
+  | 'pv-soiling'
+  | 'wt-trip'
+  | 'wt-yaw'
+  | 'bess-trip'
+  | 'bess-cooling'
+  | 'dg-nostart'
+  | 'dg-leak'
+  | 'feeder-earth'
+  | 'tx-cooling'
+  | 'sync-fail'
+  | 'pyranometer'
+  | 'cap-bank';
+
+/** An equipment fault that is currently present in the plant. */
+export interface ActiveFault {
+  type: FaultType;
+  /** Id of the affected asset, for example `inv-2` */
+  target: string;
+  /** Reading frozen by a sensor fault */
+  value?: number;
+}
+
 export interface ScenarioRun {
   id: string;
+  /** Script time is counted from here. A guided run moves it when a stage starts early or late. */
   startT: number;
+  /** Stages wait for the user instead of the clock */
+  guided: boolean;
   nextStep: number;
 }
 
@@ -271,6 +324,8 @@ export interface SimState {
   feeders: LoadFeeder[];
   bus: BusState;
   flows: PowerFlows;
+  reactive: ReactiveState;
+  faults: ActiveFault[];
   today: EnergyCounters;
   total: EnergyCounters;
   events: SimEvent[];

@@ -14,6 +14,7 @@ import type { DispatchStrategy } from '@/sim/types';
 import { useSim } from '@/state/SimulationContext';
 import { CHART, SOURCE_COLORS } from '@/utils/colors';
 import { fmt, money } from '@/utils/format';
+import { downloadText } from '@/utils/download';
 
 const STRATEGIES: DispatchStrategy[] = ['self-consumption', 'cost-optimal', 'resilience'];
 const DAYS = [3, 7, 14] as const;
@@ -114,12 +115,7 @@ export default function Analytics() {
     const rows = sel.daily.map((d) =>
       [d.day + 1, d.e.load, d.e.pv, d.e.wind, d.e.batteryOut, d.e.batteryIn, d.e.gridImport, d.e.gridExport, d.e.diesel, d.e.fuelL, d.e.cost, d.e.co2Kg, d.peakLoad, d.minSoc * 100].map((v) => (typeof v === 'number' ? v.toFixed(2) : v)),
     );
-    const url = URL.createObjectURL(new Blob([[head, ...rows].map((r) => r.join(',')).join('\n')], { type: 'text/csv' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `gridtwin-${selected}-${days}d.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadText(`gridtwin-${selected}-${days}d.csv`, [head, ...rows].map((r) => r.join(',')).join('\n'), 'text/csv');
   };
 
   return (

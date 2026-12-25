@@ -1,4 +1,5 @@
 import { Droplet, Fuel, Gauge, Power, Timer, Zap } from 'lucide-react';
+import { DieselHow } from '@/components/how/HowItWorks';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
@@ -34,6 +35,8 @@ export default function Diesel() {
         <Stat label="Fuel used today" icon={<Gauge size={14} />} color="var(--text-secondary)" value={fmt(s.today.fuelL, 1)} unit="L" foot={`${fmt(s.today.diesel)} kWh generated`} />
         <Stat label="Auto-start" icon={<Power size={14} />} color={s.controls.dieselAutoStart ? 'var(--st-good)' : 'var(--st-idle)'} value={s.controls.dieselAutoStart ? 'Armed' : 'Disabled'} foot="Starts on low SoC, deficit or black start" />
       </div>
+
+      <DieselHow s={s} />
 
       <div className="grid cols-2">
         {s.diesels.map((d) => (

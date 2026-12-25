@@ -16,7 +16,7 @@ export default function Site() {
   return (
     <main className="page">
       <PageHeader
-        description="An illustrated, live view of the plant. Sky, sun, clouds, turbine rotors, genset exhaust, battery state and town lighting are all driven by the simulation. Click any asset to open its page."
+        description="An illustrated, live view of the plant. Sky, sun, clouds, turbine rotors, genset exhaust, battery state and town lighting are all driven by the simulation. Each plot shows an asset, its cable to the site ring and its reading. Click a plot to open its page."
         actions={
           <div className="row wrap">
             <button className="btn sm" onClick={() => jumpToHour(6)}>

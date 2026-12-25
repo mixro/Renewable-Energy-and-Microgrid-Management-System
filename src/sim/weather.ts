@@ -69,10 +69,10 @@ export function stepWeather(
 
   const sunElevation = solarElevation(doy, hour);
   const clearSky = clearSkyGHI(sunElevation);
-  // Small fast flicker so the irradiance trace looks measured rather than modelled
-  const flicker = dt < 120 ? 0.015 * gaussian(rand) : 0;
   const modelCloud = clamp(climatologicalCloud(hour) + noise.cloud, 0, 1);
   const cloudCover = overrides.cloudCover ?? modelCloud;
+  // Passing clouds make the irradiance flicker; a clear sky is almost steady
+  const flicker = dt < 120 ? (0.002 + 0.03 * cloudCover) * gaussian(rand) : 0;
   const irradiance = Math.max(0, clearSky * cloudAttenuation(cloudCover) * (1 + flicker));
 
   const modelWind = Math.max(0, climatologicalWind(hour) + noise.wind);

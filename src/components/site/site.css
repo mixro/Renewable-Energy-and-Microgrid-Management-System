@@ -8,74 +8,99 @@
 .st-asset {
   cursor: pointer;
 }
-.st-asset:hover {
-  filter: brightness(1.18);
+.st-asset:focus {
+  outline: none;
+}
+.st-asset:is(:hover, :focus-visible) .st-card-box {
+  stroke: var(--text-secondary);
+}
+.st-asset:focus-visible .st-card-box {
+  stroke-width: 2.5;
 }
 .st-cable {
-  stroke: var(--border);
-  stroke-width: 3;
-}
-.st-flow {
+  stroke: #46536f;
+  stroke-width: 5;
   fill: none;
-  stroke-linecap: round;
-  stroke-dasharray: 2 12;
-  animation: st-flow linear infinite;
 }
-@keyframes st-flow {
-  to {
-    stroke-dashoffset: -28;
-  }
+.st-duct {
+  fill: #0b1120;
+  stroke: #33405c;
 }
-.st-bus {
-  fill: var(--bus-idle);
+.st-ring {
+  stroke: var(--bus-idle);
+  stroke-width: 6;
+  fill: none;
 }
-.st-bus.islanded {
-  fill: var(--c-battery);
+.st-node {
+  fill: #0b1120;
+  stroke: var(--bus-idle);
+  stroke-width: 2.4;
 }
-.st-bus.blackout {
-  fill: var(--st-crit);
-  opacity: 0.6;
+:is(.st-ring, .st-node).islanded {
+  stroke: var(--c-battery);
 }
-.st-bus-text {
-  fill: var(--text-secondary);
-  font-size: 10.5px;
-  font-family: var(--font-mono);
-  letter-spacing: 0.04em;
+:is(.st-ring, .st-node).blackout {
+  stroke: var(--st-crit);
 }
 .st-line {
   fill: none;
-  stroke: var(--st-idle);
+  stroke: #56647c;
   stroke-width: 1.4;
 }
 .st-line.dead {
   stroke: var(--st-crit);
   stroke-dasharray: 5 6;
 }
-.st-label rect:first-child {
-  fill: var(--tooltip-bg);
-  stroke: var(--border-strong);
+.st-card-box {
+  fill: #0d1526;
+  stroke: #33405c;
+  transition: stroke 0.15s;
 }
-.st-label-title {
-  fill: var(--text-secondary);
-  font-size: 9.5px;
+.st-card-title {
+  fill: #b7c3da;
+  font-size: 12px;
   font-weight: 600;
 }
-.st-label-value {
-  fill: var(--text-primary);
-  font-size: 12.5px;
-  font-weight: 600;
-  font-family: var(--font-mono);
+.st-card-value {
+  fill: #f2f5fb;
+  font-size: 18px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.st-card-detail,
+.st-foot {
+  fill: #9aa8c3;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.st-card-detail.warn {
+  fill: #f0b429;
+}
+.st-foot-strong {
+  fill: #dfe6f2;
+  font-weight: 650;
+}
+.st-notice rect {
+  fill: #0d1526;
+  stroke: #f0b429;
+}
+.st-notice text {
+  fill: #f0b429;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.st-notice.critical rect {
+  stroke: #f2545b;
+}
+.st-notice.critical text {
+  fill: #ff7d83;
 }
 .st-cloud {
-  animation: st-drift linear infinite;
+  transition: opacity 1.5s;
 }
-@keyframes st-drift {
-  from {
-    transform: translateX(-160px);
-  }
-  to {
-    transform: translateX(1360px);
-  }
+.st-orb {
+  transition: transform 0.25s linear;
 }
 .st-star {
   animation: st-twinkle 3s ease-in-out infinite;
@@ -104,34 +129,47 @@
   transform-box: fill-box;
   transform-origin: center;
 }
-.st-warn-text,
-.st-crit-text,
-.st-bess-arrow {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  font-family: var(--font-mono);
-}
-.st-warn-text {
-  fill: var(--st-warn);
-}
-.st-crit-text {
-  fill: var(--st-crit);
-  animation: st-twinkle 1.2s ease-in-out infinite;
-}
 @media (prefers-reduced-motion: reduce) {
-  .st-cloud,
-  .st-flow,
-  .st-smoke,
   .st-star {
     animation: none;
   }
 }
+/* the plant is paused, so its pictures stand still too */
+.motion-paused :is(.st-smoke, .st-star, .st-rain line, .st-rays line, .iso-hub-ring, .iso-charging, .nw-gen circle) {
+  animation-play-state: paused;
+}
 .site-wrap {
   overflow-x: auto;
 }
-@media (max-width: 760px) {
-  .site {
-    min-width: 820px;
+.st-wind line {
+  stroke: #dfe9f7;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.28;
+}
+.st-rain line {
+  stroke: #b9cdea;
+  stroke-width: 1.4;
+  opacity: 0.5;
+  animation: st-fall 0.9s linear infinite;
+}
+@keyframes st-fall {
+  from {
+    transform: translate(30px, 60px);
+  }
+  to {
+    transform: translate(-60px, 400px);
+  }
+}
+.st-rays line {
+  stroke: #ffd257;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 5 16;
+  animation: st-ray 1.1s linear infinite;
+}
+@keyframes st-ray {
+  to {
+    stroke-dashoffset: -21;
   }
 }

@@ -35,6 +35,10 @@ export const DEFAULT_PLANT: PlantConfig = {
 
 export const BASE_FEEDER_KW: Record<string, number> = { 'fd-1': 120, 'fd-2': 70, 'fd-3': 160, 'fd-4': 140, 'fd-5': 150, 'fd-6': 60 };
 
+/** Standard distribution transformer ratings, kVA */
+const KVA_SIZES = [100, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150];
+const kvaFor = (kw: number, margin: number) => KVA_SIZES.find((k) => k >= kw * margin) ?? Math.ceil((kw * margin) / 500) * 500;
+
 const PV_NAMES = ['PV Array A · Rooftop', 'PV Array B · Ground mount', 'PV Array C · Carport'];
 
 /**
@@ -81,13 +85,15 @@ export function applyPlantConfig(s: SimState, c: PlantConfig): SimState {
   }));
   const feeders = s.feeders.map((f) => ({ ...f, baseKW: (BASE_FEEDER_KW[f.id] ?? f.baseKW) * c.loadScale }));
   const transformers = s.transformers.map((tx) => {
-    if (tx.carries === 'grid') return { ...tx, ratedKVA: Math.max(500, Math.ceil((Math.max(c.importLimitKW, c.exportLimitKW) * 1.2) / 250) * 250) };
+    if (tx.carries === 'grid') return { ...tx, ratedKVA: kvaFor(Math.max(c.importLimitKW, c.exportLimitKW), 1.2) };
     if (tx.carries === 'generation') {
       const gen = c.pvKWp.reduce((a, v) => a + v, 0) / c.dcAcRatio + c.windTurbines * c.windRatedKW;
-      return { ...tx, ratedKVA: Math.max(500, Math.ceil((gen * 1.15) / 250) * 250) };
+      return { ...tx, ratedKVA: kvaFor(gen, 1.15) };
     }
+    if (tx.carries === 'storage') return { ...tx, ratedKVA: kvaFor(c.bessKW, 1.2) };
+    if (tx.carries === 'diesel') return { ...tx, ratedKVA: kvaFor(c.dieselUnits * c.dieselKW, 1.2) };
     const peak = Object.values(BASE_FEEDER_KW).reduce((a, v) => a + v, 0) * c.loadScale;
-    return { ...tx, ratedKVA: Math.max(500, Math.ceil((peak * 1.3) / 250) * 250) };
+    return { ...tx, ratedKVA: kvaFor(peak, 1.3) };
   });
   return {
     ...s,

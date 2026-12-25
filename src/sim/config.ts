@@ -22,6 +22,9 @@ export const SITE = {
   /** Simulation starts at 06:00 */
   startHour: 0,
   nominalFrequency: 50,
+  /** Three voltage levels: utility intertie, site distribution ring, consumers */
+  utilityKV: 33,
+  mediumKV: 11,
   nominalVoltageKV: 0.415,
   timezone: 'Local solar time',
   /** Grid emission factor used for CO₂ accounting, kg/kWh */
@@ -172,12 +175,13 @@ export function createTransformers(): Transformer[] {
       id: 'tx-1',
       name: 'TX-01 · Grid intertie',
       ratedKVA: 1000,
-      primaryKV: 11,
-      secondaryKV: 0.415,
+      primaryKV: 33,
+      secondaryKV: 11,
       noLoadLossKW: 1.1,
       fullLoadLossKW: 10.5,
       carries: 'grid',
       powerKW: 0,
+      kvar: 0,
       loadingPct: 0,
       lossesKW: 0,
       oilTemp: 30,
@@ -193,6 +197,7 @@ export function createTransformers(): Transformer[] {
       fullLoadLossKW: 12.0,
       carries: 'generation',
       powerKW: 0,
+      kvar: 0,
       loadingPct: 0,
       lossesKW: 0,
       oilTemp: 30,
@@ -208,6 +213,39 @@ export function createTransformers(): Transformer[] {
       fullLoadLossKW: 8.5,
       carries: 'load',
       powerKW: 0,
+      kvar: 0,
+      loadingPct: 0,
+      lossesKW: 0,
+      oilTemp: 30,
+      status: 'online',
+    },
+    {
+      id: 'tx-4',
+      name: 'TX-04 · Battery step-up',
+      ratedKVA: 630,
+      primaryKV: 0.415,
+      secondaryKV: 11,
+      noLoadLossKW: 0.7,
+      fullLoadLossKW: 6.5,
+      carries: 'storage',
+      powerKW: 0,
+      kvar: 0,
+      loadingPct: 0,
+      lossesKW: 0,
+      oilTemp: 30,
+      status: 'online',
+    },
+    {
+      id: 'tx-5',
+      name: 'TX-05 · Diesel step-up',
+      ratedKVA: 800,
+      primaryKV: 0.415,
+      secondaryKV: 11,
+      noLoadLossKW: 0.9,
+      fullLoadLossKW: 8.5,
+      carries: 'diesel',
+      powerKW: 0,
+      kvar: 0,
       loadingPct: 0,
       lossesKW: 0,
       oilTemp: 30,
@@ -218,12 +256,13 @@ export function createTransformers(): Transformer[] {
 
 export function createGrid(): GridConnection {
   return {
-    name: 'Utility 11 kV feeder',
-    nominalKV: 11,
+    name: 'Utility 33 kV line',
+    nominalKV: 33,
     importLimitKW: 800,
     exportLimitKW: 400,
     available: true,
     breakerClosed: true,
+    kvar: 0,
     resyncTimerS: 0,
     powerKW: 0,
     tariff: 0.16,
@@ -238,14 +277,15 @@ export function createFeeders(): LoadFeeder[] {
     loadClass: LoadFeeder['loadClass'],
     profile: LoadFeeder['profile'],
     baseKW: number,
-  ): LoadFeeder => ({ id, name, loadClass, profile, baseKW, demandKW: 0, servedKW: 0, shed: false });
+    powerFactor: number,
+  ): LoadFeeder => ({ id, name, loadClass, profile, baseKW, powerFactor, breaker: 'closed', demandKW: 0, servedKW: 0, kvar: 0, shed: false });
   return [
-    f('fd-1', 'District Hospital', 'critical', 'hospital', 120),
-    f('fd-2', 'Water Pumping Station', 'critical', 'water', 70),
-    f('fd-3', 'Residential Feeder North', 'essential', 'residential', 160),
-    f('fd-4', 'Commercial Centre', 'essential', 'commercial', 140),
-    f('fd-5', 'Agro-Processing Plant', 'deferrable', 'industrial', 150),
-    f('fd-6', 'Street Lighting & EV Chargers', 'deferrable', 'residential', 60),
+    f('fd-1', 'District Hospital', 'critical', 'hospital', 120, 0.92),
+    f('fd-2', 'Water Pumping Station', 'critical', 'water', 70, 0.84),
+    f('fd-3', 'Residential Feeder North', 'essential', 'residential', 160, 0.95),
+    f('fd-4', 'Commercial Centre', 'essential', 'commercial', 140, 0.91),
+    f('fd-5', 'Agro-Processing Plant', 'deferrable', 'industrial', 150, 0.8),
+    f('fd-6', 'Street Lighting & EV Chargers', 'deferrable', 'residential', 60, 0.96),
   ];
 }
 
@@ -255,6 +295,8 @@ export const defaultControls: Controls = {
   exportAllowed: true,
   dieselAutoStart: true,
   loadShedding: true,
+  pfCorrection: true,
+  islandCommand: false,
 };
 
 export const defaultOverrides: Overrides = {

@@ -16,9 +16,9 @@ export const dieselAvailableKW = (d: DieselGenerator) => (d.state === 'running' 
 
 /**
  * Advance the genset state machine. `wantRun` is the controller's request;
- * manual control overrides it. Start-up takes `startupDelayS` (crank, sync).
+ * manual control overrides it. With `failToStart` the engine cranks but never fires. Start-up takes `startupDelayS` (crank, sync).
  */
-export function stepDieselState(d: DieselGenerator, wantRun: boolean, dtS: number, ignoreMinRun = false): DieselGenerator {
+export function stepDieselState(d: DieselGenerator, wantRun: boolean, dtS: number, ignoreMinRun = false, failToStart = false): DieselGenerator {
   if (!d.enabled || d.fuelL <= 0) {
     return { ...d, state: d.fuelL <= 0 ? 'fault' : 'off', powerKW: 0, fuelRateLph: 0, stateTimerS: 0, status: d.fuelL <= 0 ? 'fault' : 'offline' };
   }
@@ -28,6 +28,8 @@ export function stepDieselState(d: DieselGenerator, wantRun: boolean, dtS: numbe
   switch (state) {
     case 'off':
     case 'fault':
+      if (state === 'fault' && failToStart) break;
+      if (state === 'fault' && !run) state = 'off';
       if (run) {
         state = 'starting';
         stateTimerS = 0;
@@ -38,7 +40,7 @@ export function stepDieselState(d: DieselGenerator, wantRun: boolean, dtS: numbe
         state = 'off';
         stateTimerS = 0;
       } else if (stateTimerS >= d.startupDelayS) {
-        state = 'running';
+        state = failToStart ? 'fault' : 'running';
         stateTimerS = 0;
       }
       break;

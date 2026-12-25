@@ -1,6 +1,7 @@
 export const fmt = (v: number, digits = 0) =>
   Number.isFinite(v)
-    ? v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    ? // avoid “-0” for tiny negative values
+      (Math.abs(v) < 0.5 / 10 ** digits ? 0 : v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
     : '–';
 
 export const kw = (v: number, digits = 0) => `${fmt(v, digits)} kW`;
@@ -15,3 +16,9 @@ export const pct = (v: number, digits = 0) => `${fmt(v * 100, digits)} %`;
 
 export const money = (v: number) =>
   `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+
+/** Seconds as m:ss */
+export const clock = (seconds: number) => {
+  const s = Math.max(0, Math.round(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};

@@ -7,6 +7,7 @@ import { EventFeed } from '@/components/panels/EventFeed';
 import type { Severity } from '@/sim/types';
 import { formatClock, dayIndex } from '@/sim/time';
 import { useSim } from '@/state/SimulationContext';
+import { downloadText } from '@/utils/download';
 
 const FILTERS = ['all', 'critical', 'warning', 'success', 'info'] as const;
 type Filter = (typeof FILTERS)[number];
@@ -33,12 +34,7 @@ export default function Events() {
   const exportCsv = () => {
     const rows = [['day', 'time', 'severity', 'source', 'message'], ...s.events.map((e) => [dayIndex(e.t) + 1, formatClock(e.t, true), e.severity, e.source, e.message])];
     const csv = rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'gridtwin-events.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadText('gridtwin-events.csv', csv, 'text/csv');
   };
 
   return (

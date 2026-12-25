@@ -1,9 +1,10 @@
 import { defaultOverrides, emptyCounters } from './config';
 import { log } from './events';
 import { DAY, dayIndex } from './time';
-import type { Severity, SimState } from './types';
+import { repairFaults } from './faults';
+import type { FaultType, Severity, SimState } from './types';
 
-export type ScenarioIcon = 'clouds' | 'battery' | 'outage' | 'diesel' | 'storm' | 'blackstart';
+export type ScenarioIcon = 'own' | 'clouds' | 'battery' | 'outage' | 'diesel' | 'storm' | 'blackstart';
 
 export interface ScenarioStep {
   /** Sim-seconds after the scenario starts */
@@ -27,6 +28,8 @@ export interface Scenario {
   learn: string[];
   setup: (s: SimState) => SimState;
   steps: ScenarioStep[];
+  /** Equipment faults the script brings in, repaired when it ends */
+  faults?: { type: FaultType; target: string }[];
 }
 
 const M = 60;
@@ -131,7 +134,7 @@ export const SCENARIOS: Scenario[] = [
       { at: 0, title: 'Front approaching', narration: 'Storm front approaching: wind rising, sky darkening.' },
       { at: 20 * M, title: 'Gusts strengthen', narration: 'Wind at 18 m/s: turbines at rated power, pitch-regulated.', apply: overrides({ windSpeed: 18, cloudCover: 0.85 }) },
       { at: 45 * M, title: 'Cut-out', narration: 'Gusts exceed 25 m/s: turbines feather and park for protection.', severity: 'warning', apply: overrides({ windSpeed: 27, cloudCover: 0.97 }) },
-      { at: 60 * M, title: 'Line fault', narration: 'Lightning on the 11 kV line: the protection trips the intertie and the site islands.', severity: 'critical', apply: overrides({ gridOutage: true }) },
+      { at: 60 * M, title: 'Line fault', narration: 'Lightning on the 33 kV line: the protection trips the intertie and the site islands.', severity: 'critical', apply: overrides({ gridOutage: true }) },
       { at: 2 * H, title: 'Storm passes', narration: 'Storm passes: wind drops back into the generating range.', severity: 'success', apply: overrides({ windSpeed: 13, cloudCover: 0.6 }) },
       { at: 3 * H, title: 'Line repaired', narration: 'Line crew clears the fault: utility restored.', severity: 'success', apply: overrides({ gridOutage: false }) },
       { at: 4 * H, title: 'Complete', narration: 'Scenario complete: weather model resumes.', severity: 'success', apply: overrides({ windSpeed: null, cloudCover: null }) },
@@ -158,7 +161,13 @@ export const SCENARIOS: Scenario[] = [
   },
 ];
 
-export const getScenario = (id: string) => SCENARIOS.find((x) => x.id === id);
+/** Scenarios made by the user, next to the built-in ones */
+let ownScenarios: Scenario[] = [];
+export const setOwnScenarios = (list: Scenario[]) => {
+  ownScenarios = list;
+};
+
+export const getScenario = (id: string) => SCENARIOS.find((x) => x.id === id) ?? ownScenarios.find((x) => x.id === id);
 
 /** Move the clock forward to the next occurrence of `hour`. */
 export function teleportToHour(s: SimState, hour: number): SimState {
@@ -168,24 +177,27 @@ export function teleportToHour(s: SimState, hour: number): SimState {
   return { ...s, t, today: newDay ? emptyCounters() : s.today };
 }
 
-function cleanup(s: SimState): SimState {
+function cleanup(s0: SimState): SimState {
+  const script = s0.scenario ? getScenario(s0.scenario.id) : undefined;
+  const s = (script?.faults ?? []).reduce((x, f) => repairFaults(x, f.type, f.target), s0);
   return {
     ...s,
     scenario: null,
     overrides: { ...defaultOverrides },
-    controls: { ...s.controls, exportAllowed: true },
+    controls: { ...s.controls, exportAllowed: true, islandCommand: false },
     batteries: s.batteries.map((b) => ({ ...b, enabled: true })),
   };
 }
 
-export function startScenario(s0: SimState, id: string): SimState {
+export function startScenario(s0: SimState, id: string, guided = false): SimState {
   const sc = getScenario(id);
   if (!sc) return s0;
   let s = s0.scenario ? cleanup(s0) : s0;
-  s = teleportToHour({ ...s, overrides: { ...defaultOverrides }, grid: { ...s.grid } }, sc.startHour);
+  s = teleportToHour({ ...s, overrides: { ...defaultOverrides }, controls: { ...s.controls, islandCommand: false }, grid: { ...s.grid } }, sc.startHour);
   s = sc.setup(s);
-  s = { ...s, scenario: { id, startT: s.t, nextStep: 0 } };
-  return log(s, 'info', 'Scenario', `Started “${sc.title}”`);
+  s = { ...s, scenario: { id, startT: s.t, nextStep: 0, guided } };
+  s = log(s, 'info', 'Scenario', `Started “${sc.title}”`);
+  return guided ? nextStage(s) : s;
 }
 
 export function stopScenario(s: SimState): SimState {
@@ -194,11 +206,43 @@ export function stopScenario(s: SimState): SimState {
   return log(cleanup(s), 'info', 'Scenario', `Stopped “${sc?.title ?? s.scenario.id}”: normal operation restored`);
 }
 
+/** Script time at which the stage after the present one is due. */
+export function stageDueAt(sc: Scenario, nextStep: number): number {
+  return nextStep < sc.steps.length ? sc.steps[nextStep].at : sc.durationS;
+}
+
+/** Sim-seconds the present stage still needs before the following one makes sense. */
+export function stageRemaining(s: SimState): number {
+  const sc = s.scenario ? getScenario(s.scenario.id) : undefined;
+  return sc ? Math.max(0, stageDueAt(sc, s.scenario!.nextStep) - (s.t - s.scenario!.startT)) : 0;
+}
+
+/** Start the following stage now, or finish the scenario after the last one. */
+export function nextStage(s0: SimState): SimState {
+  const sc = s0.scenario ? getScenario(s0.scenario.id) : undefined;
+  if (!sc || !s0.scenario) return s0;
+  const k = s0.scenario.nextStep;
+  if (k >= sc.steps.length) return log(cleanup(s0), 'success', 'Scenario', `Completed “${sc.title}”`);
+  const st = sc.steps[k];
+  const s = st.apply ? st.apply(s0) : s0;
+  return log({ ...s, scenario: { ...s0.scenario, startT: s0.t - st.at, nextStep: k + 1 } }, st.severity ?? 'info', 'Scenario', `${st.title} · ${st.narration}`);
+}
+
+/** Hand a running scenario over to the user or back to the clock. */
+export function setGuided(s: SimState, guided: boolean): SimState {
+  const sc = s.scenario ? getScenario(s.scenario.id) : undefined;
+  if (!sc || !s.scenario || s.scenario.guided === guided) return s;
+  // after a long wait the clock goes on with the next stage, not with several at once
+  const elapsed = Math.min(s.t - s.scenario.startT, stageDueAt(sc, s.scenario.nextStep));
+  return { ...s, scenario: { ...s.scenario, guided, startT: s.t - elapsed } };
+}
+
 /** Called by the engine at the start of each step: fire any due scenario actions. */
 export function advanceScenario(s0: SimState): SimState {
   if (!s0.scenario) return s0;
   const sc = getScenario(s0.scenario.id);
   if (!sc) return { ...s0, scenario: null };
+  if (s0.scenario.guided) return s0;
   let s = s0;
   let next = s.scenario!.nextStep;
   const elapsed = s.t - s.scenario!.startT;

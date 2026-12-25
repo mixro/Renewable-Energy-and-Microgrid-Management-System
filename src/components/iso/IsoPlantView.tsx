@@ -1,3 +1,4 @@
+import { OnScreen } from '@/components/ui/OnScreen';
 import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SimState } from '@/sim/types';
@@ -199,7 +200,9 @@ export function IsoPlantView({ s }: { s: SimState }) {
     <section className="iso-wrap" aria-label="Plant overview">
       <div className="iso-scroll">
         <div className="iso-inner" ref={innerRef} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
-          <IsoPlant s={s} />
+          <OnScreen>
+            <IsoPlant s={s} />
+          </OnScreen>
           {hover && <HoverTip {...hover} s={s} />}
           <div className="iso-col left">
             <GlassCard

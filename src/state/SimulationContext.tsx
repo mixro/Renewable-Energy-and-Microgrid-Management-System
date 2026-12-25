@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createInitialState, fastForward, step, toHistoryPoint } from '@/sim/engine';
 import { DAY, dayIndex, hourOfDay } from '@/sim/time';
 import { generateForecast, type Forecast } from '@/sim/forecast';
-import { getScenario, startScenario, stopScenario } from '@/sim/scenarios';
-import { applyPlantConfig, loadPlantConfig, savePlantConfig, type PlantConfig } from '@/sim/plant';
+import { getScenario, nextStage, setGuided, stageRemaining, startScenario, stopScenario } from '@/sim/scenarios';
+import { DEFAULT_PLANT, applyPlantConfig, loadPlantConfig, savePlantConfig, type PlantConfig } from '@/sim/plant';
+import { pauseMotion } from '@/components/flow/ticker';
 import type { HistoryPoint, SimState } from '@/sim/types';
 
 /** Wall-clock period of one simulation tick */
@@ -39,21 +40,34 @@ interface SimContextValue {
   /** Run the model forward to the next occurrence of the given hour of day */
   jumpToHour: (hour: number) => void;
   /** Simulate forward to the scenario's start hour, then run its script */
-  runScenario: (id: string) => void;
+  runScenario: (id: string, guided?: boolean) => void;
+  /** Guided run: let the present stage play out, then start the following one */
+  nextStage: () => void;
+  /** Guided run: return to the moment the stage before this one started */
+  previousStage: () => void;
+  canGoBack: boolean;
+  setGuided: (guided: boolean) => void;
   stopScenario: () => void;
   /** Day-ahead forecast issued at the last midnight (for accuracy tracking) */
   dayAhead: Forecast;
   /** Current plant sizing and a way to change it live */
   plant: PlantConfig;
   applyPlant: (c: PlantConfig) => void;
+  /**
+   * Restart with the standard plant at a given hour, so every student gets the same conditions.
+   * With `settleMin` the plant runs on for some time after the change.
+   */
+  prepare: (hour: number, change: (s: SimState) => SimState, speed: Speed, settleMin?: number) => void;
+  /** Leave the prepared exercise and go back to the user's own plant */
+  restore: () => void;
 }
 
 const SimContext = createContext<SimContextValue | null>(null);
 
-function boot(plant: PlantConfig) {
+function boot(plant: PlantConfig, seconds = PREFILL_S) {
   const init = applyPlantConfig(createInitialState(), plant);
   const dayAhead = generateForecast(init, 48);
-  const { state, points } = fastForward(init, PREFILL_S, SAMPLE_S);
+  const { state, points } = fastForward(init, seconds, SAMPLE_S);
   return { state, history: points, dayAhead };
 }
 
@@ -70,6 +84,10 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
 
   const stateRef = useRef(state);
   const lastSampleRef = useRef(initial.state.t);
+  /** Guided run: the plant at the start of each stage so far */
+  const stagesRef = useRef<SimState[]>([]);
+  /** Stage whose time is over, so the clock was slowed down once */
+  const heldRef = useRef(-1);
 
   const commit = useCallback((next: SimState, samples: HistoryPoint[]) => {
     // issue a new day-ahead forecast at every midnight crossing
@@ -85,10 +103,22 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  useEffect(() => pauseMotion(!running), [running]);
+
   useEffect(() => {
     if (!running) return;
     const id = window.setInterval(() => {
-      const dt = (speed * TICK_MS) / 1000;
+      let dt = (speed * TICK_MS) / 1000;
+      const run = stateRef.current.scenario;
+      if (run?.guided && heldRef.current !== run.nextStep) {
+        // the stage has played out: go on in real time until the user asks for the next one
+        const left = stageRemaining(stateRef.current);
+        if (left <= dt) {
+          dt = Math.max(left, TICK_MS / 1000);
+          heldRef.current = run.nextStep;
+          setSpeed(1);
+        }
+      }
       const next = step(stateRef.current, dt);
       const samples: HistoryPoint[] = [];
       if (next.t - lastSampleRef.current >= SAMPLE_S) {
@@ -114,15 +144,38 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     [running, commit],
   );
 
-  const reset = useCallback(() => {
-    const b = boot(plant);
+  const load = useCallback((b: ReturnType<typeof boot>) => {
     stateRef.current = b.state;
     lastSampleRef.current = b.state.t;
     setState(b.state);
     setHistory(b.history);
     setDayAhead(b.dayAhead);
     setFast([]);
-  }, [plant]);
+  }, []);
+
+  const reset = useCallback(() => load(boot(plant)), [load, plant]);
+
+  const prepare = useCallback(
+    (hour: number, change: (s: SimState) => SimState, v: Speed, settleMin = 0) => {
+      const b = boot(DEFAULT_PLANT, hour * 3600);
+      setPlant(DEFAULT_PLANT);
+      const start = step({ ...change(b.state), events: [] }, 1);
+      const { state: s1, points } = fastForward(start, settleMin * 60, 60);
+      const samples = points.filter((_, i) => (i + 1) % (SAMPLE_S / 60) === 0);
+      load({ ...b, state: s1, history: [...b.history, ...samples].slice(-HISTORY_MAX) });
+      setSpeed(v);
+      setRunning(true);
+    },
+    [load],
+  );
+
+  const restore = useCallback(() => {
+    const own = loadPlantConfig();
+    setPlant(own);
+    load(boot(own));
+    setSpeed(300);
+    setRunning(true);
+  }, [load]);
 
   const applyPlant = useCallback(
     (c: PlantConfig) => {
@@ -148,14 +201,16 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   );
 
   const runScenario = useCallback(
-    (id: string) => {
+    (id: string, guided = false) => {
       const sc = getScenario(id);
       if (!sc) return;
       const now = hourOfDay(stateRef.current.t);
       const ahead = (sc.startHour - now + 24) % 24;
       // simulate (rather than skip) up to the start so the charts stay continuous
       if (ahead > 0.25 && ahead < 23.5) jumpToHour(sc.startHour);
-      const next = startScenario(stateRef.current, id);
+      const next = startScenario(stateRef.current, id, guided);
+      stagesRef.current = guided ? [next] : [];
+      heldRef.current = -1;
       lastSampleRef.current = next.t;
       commit(next, [toHistoryPoint(next)]);
       setSpeed(sc.speed);
@@ -164,14 +219,60 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     [jumpToHour, commit],
   );
 
+  const goNext = useCallback(() => {
+    const run = stateRef.current.scenario;
+    const sc = run ? getScenario(run.id) : undefined;
+    if (!run?.guided || !sc) return;
+    const { state: s1, points } = fastForward(stateRef.current, stageRemaining(stateRef.current), 60);
+    const samples = points.filter((_, i) => (i + 1) % (SAMPLE_S / 60) === 0);
+    const next = nextStage(s1);
+    stagesRef.current = next.scenario ? [...stagesRef.current, next] : [];
+    heldRef.current = -1;
+    lastSampleRef.current = next.t;
+    commit(next, samples);
+    setSpeed(sc.speed);
+    setRunning(true);
+  }, [commit]);
+
+  const goBack = useCallback(() => {
+    const before = stagesRef.current.slice(0, -1);
+    const target = before[before.length - 1];
+    const sc = target?.scenario ? getScenario(target.scenario.id) : undefined;
+    if (!sc || !stateRef.current.scenario?.guided) return;
+    stagesRef.current = before;
+    heldRef.current = -1;
+    lastSampleRef.current = target.t;
+    setHistory((h) => h.filter((p) => p.t <= target.t));
+    commit(target, []);
+    setSpeed(sc.speed);
+    setRunning(true);
+  }, [commit]);
+
+  const changeGuided = useCallback(
+    (guided: boolean) => {
+      const next = setGuided(stateRef.current, guided);
+      const sc = next.scenario ? getScenario(next.scenario.id) : undefined;
+      if (next === stateRef.current || !sc) return;
+      stagesRef.current = guided ? [next] : [];
+      heldRef.current = -1;
+      commit(next, []);
+      setSpeed(sc.speed);
+    },
+    [commit],
+  );
+
   const stop = useCallback(() => {
-    const next = stopScenario(stateRef.current);
-    commit(next, []);
+    const run = stateRef.current.scenario;
+    const sc = run?.guided ? getScenario(run.id) : undefined;
+    // a guided run may have left the clock in real time
+    if (sc) setSpeed(sc.speed);
+    stagesRef.current = [];
+    commit(stopScenario(stateRef.current), []);
   }, [commit]);
 
   const value = useMemo(
-    () => ({ state, history, fast, running, speed, setRunning, setSpeed, reset, update, jumpToHour, runScenario, stopScenario: stop, dayAhead, plant, applyPlant }),
-    [state, history, fast, running, speed, reset, update, jumpToHour, runScenario, stop, dayAhead, plant, applyPlant],
+    () => ({ state, history, fast, running, speed, setRunning, setSpeed, reset, update, jumpToHour, runScenario, stopScenario: stop, nextStage: goNext, previousStage: goBack, canGoBack: stagesRef.current.length > 1, setGuided: changeGuided, dayAhead, plant, applyPlant, prepare, restore }),
+    [state, history, fast, running, speed, reset, update, jumpToHour, runScenario, stop, goNext, goBack, changeGuided, dayAhead, plant, applyPlant, prepare, restore],
   );
   return <SimContext.Provider value={value}>{children}</SimContext.Provider>;
 }

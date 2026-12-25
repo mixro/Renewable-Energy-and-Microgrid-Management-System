@@ -1,0 +1,185 @@
+.how-pic {
+  overflow-x: auto;
+}
+.how-pic svg {
+  display: block;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  height: auto;
+  font-family: var(--font-sans);
+}
+.how-steps {
+  list-style: none;
+  counter-reset: how;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+.how-steps li {
+  counter-increment: how;
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 2px 8px;
+  font-size: 12.5px;
+}
+.how-steps li::before {
+  content: counter(how);
+  grid-row: span 2;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.how-steps span {
+  color: var(--text-secondary);
+}
+.how-label {
+  fill: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+.how-tiny {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+.how-value {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 600;
+}
+.how-onfill {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.how-scope {
+  fill: var(--bg-1);
+  stroke: var(--border-strong);
+}
+.how-box {
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.how-pan {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+.how-axis {
+  stroke: var(--chart-grid);
+  stroke-width: 1.5;
+}
+.how-arrow {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.how-panel {
+  fill: #1f3a6b;
+  stroke: #8fb0e2;
+  stroke-width: 2;
+}
+.how-panel-grid {
+  stroke: #8fb0e2;
+  stroke-width: 1;
+  opacity: 0.7;
+}
+.how-swept {
+  fill: var(--c-wind);
+  fill-opacity: 0.07;
+  stroke: var(--c-wind);
+  stroke-opacity: 0.4;
+  stroke-dasharray: 4 5;
+}
+.how-electrolyte {
+  fill: var(--c-battery);
+  fill-opacity: 0.07;
+}
+.how-separator {
+  stroke: var(--text-muted);
+  stroke-width: 3;
+  stroke-dasharray: 9 7;
+}
+.how-wire {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 3;
+}
+.how-needle {
+  transition: transform 0.4s;
+}
+.how-stage circle {
+  fill: var(--surface-3);
+  stroke: var(--border-strong);
+}
+.how-stage line {
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+.how-stage text {
+  fill: var(--text-muted);
+  font-size: 13px;
+}
+.how-stage.on circle {
+  fill: var(--c-diesel);
+}
+.how-stage.on text {
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+.how-stage.fault circle {
+  fill: var(--st-crit);
+}
+.how-stage.fault text {
+  fill: var(--st-crit);
+  font-weight: 600;
+}
+.how-try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-5);
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius);
+  background: var(--bg-1);
+}
+.how-try .field {
+  flex: 1 1 260px;
+}
+.how-try .toggle-row {
+  gap: 12px;
+}
+.how-result {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.how-result.good {
+  color: var(--st-good);
+}
+.how-result.crit {
+  color: var(--st-crit);
+}
+@media (max-width: 760px) {
+  .how-pic svg {
+    min-width: 660px;
+  }
+  .how-steps {
+    grid-template-columns: 1fr;
+  }
+}

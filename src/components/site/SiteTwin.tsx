@@ -1,17 +1,63 @@
-import { useMemo } from 'react';
+import { useMemo, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { hourOfDay } from '@/sim/time';
 import type { SimState } from '@/sim/types';
 import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt } from '@/utils/format';
 import './site.css';
-import { useRotor } from './useRotor';
-import { FlowArrow, flowDuration } from '@/components/diagram/FlowArrow';
+import { BatteryYard, DieselYard, HORIZON, SolarField, Substation, Town, Tree, WindFarm, type Shade } from './siteAssets';
+import { usePlayback } from '@/components/flow/usePlayback';
+import { FlowPath } from '@/components/flow/FlowPath';
+import { FlowArrow } from '@/components/flow/FlowArrow';
+import { SITE } from '@/sim/config';
 
 const W = 1200;
-const H = 560;
-const GROUND = 400;
-const BUS_Y = 492;
+const H = 622;
+/** Upper edge of the visible sky */
+const TOP = 40;
+/** Front edge of the ground: below it the soil is cut open to show the buried cables. */
+const CUT = 432;
+const RING_Y = 486;
+const CARD_Y = 508;
+const CARD_H = 66;
+
+/** Six plots side by side; the town is wider because it holds six feeders. */
+const PLOT = {
+  grid: { x: 112, w: 172 },
+  solar: { x: 296, w: 172 },
+  wind: { x: 480, w: 172 },
+  storage: { x: 664, w: 172 },
+  diesel: { x: 848, w: 172 },
+  town: { x: 1062, w: 232 },
+};
+
+const across = (from: number, to: number): Keyframe[] => [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }];
+const CLOUD_PATH = across(-160, 1360);
+const GUST_PATH = across(-260, 1240);
+
+/** Cloud that crosses the sky with the wind. `shown` fades it in and out, so clouds never pop up. */
+function Cloud({ i, y, scale, wind, shown, night, cover }: { i: number; y: number; scale: number; wind: number; shown: boolean; night: boolean; cover: number }) {
+  const ref = usePlayback<SVGGElement>(CLOUD_PATH, 60 * (1 + (i % 3) * 0.25), Math.min(2.4, 0.25 + wind / 5), (i * 0.37) % 1);
+  return (
+    <g ref={ref}>
+      <g transform={`translate(0,${y}) scale(${scale})`} className="st-cloud" opacity={shown ? (night ? 0.35 : 0.55 + cover * 0.35) : 0}>
+        <ellipse cx={0} cy={0} rx={70} ry={26} fill={`url(#cloud${night ? 'Night' : 'Day'})`} />
+        <ellipse cx={-30} cy={-13} rx={40} ry={27} fill={`url(#cloud${night ? 'Night' : 'Day'})`} />
+        <ellipse cx={24} cy={-18} rx={46} ry={31} fill={`url(#cloud${night ? 'Night' : 'Day'})`} />
+      </g>
+    </g>
+  );
+}
+
+/** Wind streak: faster in stronger wind. */
+function Gust({ i, y, wind }: { i: number; y: number; wind: number }) {
+  const ref = usePlayback<SVGGElement>(GUST_PATH, 8 * (1 + (i % 3) * 0.2), Math.max(0.3, wind / 7), (i * 0.29) % 1);
+  return (
+    <g ref={ref}>
+      <line x2={120} y1={y} y2={y} />
+    </g>
+  );
+}
 
 /** Mix two hex colours. */
 function mix(a: string, b: string, k: number): string {
@@ -24,7 +70,7 @@ function mix(a: string, b: string, k: number): string {
 function skyColors(elev: number, cloud: number): [string, string] {
   const night: [string, string] = ['#030712', '#0b1530'];
   const dawn: [string, string] = ['#1a2552', '#c8693f'];
-  const day: [string, string] = ['#123a6b', '#5d8fbf'];
+  const day: [string, string] = ['#2a68a8', '#b4d4ea'];
   let top: string;
   let bottom: string;
   if (elev < -6) [top, bottom] = night;
@@ -38,65 +84,72 @@ function skyColors(elev: number, cloud: number): [string, string] {
     bottom = mix(dawn[1], day[1], k);
   }
   // overcast desaturates the sky
-  return [mix(top, '#3a4352', cloud * 0.55), mix(bottom, '#5b6574', cloud * 0.6)];
+  return [mix(top, elev < -4 ? '#1b2230' : '#56657a', cloud * 0.85), mix(bottom, elev < -4 ? '#262f3f' : '#93a1af', cloud * 0.85)];
 }
 
-/** Underground cable with animated power flow towards (+) or away from (−) the bus. */
-function Cable({ x, y, power, color, alive = true }: { x: number; y: number; power: number; color: string; alive?: boolean }) {
-  const p = Math.abs(power);
-  const active = alive && p > 0.5;
-  const d = power >= 0 ? `M${x},${y} L${x},${BUS_Y}` : `M${x},${BUS_Y} L${x},${y}`;
-  return (
-    <g>
-      <path d={`M${x},${y} L${x},${BUS_Y}`} className="st-cable" />
-      {active && <path d={d} className="st-flow" stroke={color} strokeWidth={2 + Math.min(3, p / 150)} style={{ animationDuration: `${flowDuration(p)}s` }} />}
-      {/* arrow sits in the gap between the asset and its label; + power flows down into the bus */}
-      {active && <FlowArrow x={x} y={y + 18} down={power >= 0} color={color} power={p} />}
-    </g>
-  );
+interface PlotProps {
+  at: { x: number; w: number };
+  title: string;
+  value: string;
+  detail: string;
+  /** Power into the ring (+) or out of it (−), kW */
+  power: number;
+  live: boolean;
+  color: string;
+  warn?: boolean;
+  open: () => void;
+  children: ReactNode;
 }
 
-function Label({ x, y, title, value, color }: { x: number; y: number; title: string; value: string; color: string }) {
-  const w = Math.max(92, value.length * 8 + 24);
+/** One plot of the site: the asset, its cable to the ring and its reading, all on the same centre line. */
+function Plot({ at: { x, w }, title, value, detail, power, live, color, warn, open, children }: PlotProps) {
+  const active = live && Math.abs(power) > 0.5;
+  const left = x - w / 2;
+  const cable = `M${x},${CUT} V${RING_Y}`;
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    open();
+  };
   return (
-    <g transform={`translate(${x - w / 2},${y})`} className="st-label">
-      <rect width={w} height={36} rx={8} />
-      <rect width={3} height={20} x={0} y={8} rx={1.5} fill={color} />
-      <text x={10} y={14} className="st-label-title">
-        {title}
-      </text>
-      <text x={10} y={29} className="st-label-value">
-        {value}
-      </text>
-    </g>
-  );
-}
-
-function Turbine({ x, rpm, stopped, power, onClick }: { x: number; rpm: number; stopped: boolean; power: number; onClick: () => void }) {
-  const hubY = 150;
-  // rotate in the hub's local frame: the pivot is exactly (0,0) = the hub
-  const rotor = useRotor<SVGGElement>(stopped ? 0 : rpm, (el, deg) => el.setAttribute('transform', `rotate(${deg.toFixed(2)})`));
-  return (
-    <g className="st-asset" onClick={onClick}>
-      <path d={`M${x - 7},${GROUND} L${x - 2.5},${hubY} L${x + 2.5},${hubY} L${x + 7},${GROUND} Z`} fill="#c9d3e6" opacity={0.85} />
-      <rect x={x - 8} y={hubY - 6} width={16} height={12} rx={4} fill="#dfe6f2" />
-      <g transform={`translate(${x},${hubY})`}>
-        <g ref={rotor}>
-          {[0, 120, 240].map((a) => (
-            <path key={a} d="M0,0 C4,-10 4,-52 0,-82 C-3,-52 -3,-10 0,0 Z" fill="#eef2f8" transform={`rotate(${a})`} />
-          ))}
-          <circle r={5} fill="#9aa8c3" />
-        </g>
-      </g>
-      {stopped && (
-        <text x={x} y={hubY - 96} textAnchor="middle" className="st-warn-text">
-          PARKED · HIGH WIND
+    <g className="st-asset" role="link" tabIndex={0} aria-label={`${title}: ${value}, ${detail}`} onClick={open} onKeyDown={onKeyDown}>
+      {/* invisible area, so the whole plot reacts to the pointer */}
+      <rect x={left} y={HORIZON - 40} width={w} height={CARD_Y + CARD_H - HORIZON + 40} fill="transparent" />
+      {children}
+      <path d={cable} className="st-cable" />
+      {active && <FlowPath d={cable} power={power} color={color} scale={1.1} />}
+      {active && <FlowArrow x={x} y={(CUT + RING_Y) / 2 - 1} down={power >= 0} color={color} power={0} />}
+      <g transform={`translate(${left},${CARD_Y})`} className="st-card">
+        <rect width={w} height={CARD_H} rx={8} className="st-card-box" />
+        <rect x={10} y={11} width={9} height={9} rx={2.5} fill={color} />
+        <text x={25} y={20} className="st-card-title">
+          {title}
         </text>
-      )}
-      <Cable x={x} y={GROUND} power={power} color={SOURCE_COLORS.wind} />
+        <text x={10} y={41} className="st-card-value">
+          {value}
+        </text>
+        <text x={10} y={57} className={`st-card-detail ${warn ? 'warn' : ''}`}>
+          {detail}
+        </text>
+      </g>
     </g>
   );
 }
+
+/** Message plate over a plot. */
+function Notice({ x, y, text, critical }: { x: number; y: number; text: string; critical?: boolean }) {
+  const w = text.length * 6.9 + 22;
+  return (
+    <g transform={`translate(${Math.max(8, x - w / 2)},${y})`} className={`st-notice ${critical ? 'critical' : ''}`} pointerEvents="none">
+      <rect width={w} height={22} rx={6} />
+      <text x={w / 2} y={15} textAnchor="middle">
+        {text}
+      </text>
+    </g>
+  );
+}
+
+const MODE_TEXT = { 'grid-connected': 'Connected to the grid', islanded: 'Running as an island', blackout: 'No voltage' };
 
 export function SiteTwin({ s }: { s: SimState }) {
   const nav = useNavigate();
@@ -108,204 +161,251 @@ export function SiteTwin({ s }: { s: SimState }) {
   const b = s.batteries[0];
   const f = s.flows;
 
+  /** 1 in full daylight, 0 at night: everything on the ground follows it */
+  const daylight = Math.max(0, Math.min(1, (elev + 6) / 16)) * (1 - s.weather.cloudCover * 0.25);
+  const c: Shade = (day, dark) => mix(dark, day, daylight);
+
   // sun & moon positions along a simple arc
   const sunX = 60 + ((hour - 5) / 14) * (W - 120);
-  const sunY = GROUND - 20 - Math.max(-30, elev) * 4.6;
+  const sunY = HORIZON - Math.max(-30, elev) * 3.1;
   const moonHour = (hour + 12) % 24;
   const moonX = 60 + ((moonHour - 5) / 14) * (W - 120);
-  const moonY = GROUND - 40 - Math.max(-30, (moonHour > 5 && moonHour < 19 ? Math.sin(((moonHour - 5) / 14) * Math.PI) * 55 : -20)) * 4.6;
+  const moonY = HORIZON - (moonHour > 5 && moonHour < 19 ? Math.sin(((moonHour - 5) / 14) * Math.PI) * 250 : -90);
 
-  const clouds = useMemo(() => Array.from({ length: 9 }, (_, i) => ({ y: 40 + ((i * 53) % 150), scale: 0.7 + ((i * 37) % 10) / 12, delay: -i * 13 })), []);
+  const clouds = useMemo(() => Array.from({ length: 9 }, (_, i) => ({ y: 84 + ((i * 53) % 100), scale: 0.7 + ((i * 37) % 10) / 12 })), []);
   const nClouds = Math.round(s.weather.cloudCover * 9);
-  const cloudDur = Math.max(25, 260 / Math.max(1, s.weather.windSpeed));
-  const stars = useMemo(() => Array.from({ length: 60 }, (_, i) => ({ x: (i * 197) % W, y: (i * 89) % 260, r: (i % 3) * 0.4 + 0.5 })), []);
+  const stars = useMemo(() => Array.from({ length: 70 }, (_, i) => {
+        // scattered evenly but without visible rows
+        const rnd = (k: number) => Math.abs(Math.sin((i + 1) * k) * 43758.5453) % 1;
+        return { x: rnd(12.9898) * W, y: TOP + rnd(78.233) * 250, r: 0.5 + rnd(39.425) * 0.9 };
+      }), []);
 
-  const pvGlow = Math.min(1, f.pv / 700);
-  const runningDg = s.diesels.filter((d) => d.state === 'running');
-  const shed = new Set(s.feeders.filter((x) => x.shed).map((x) => x.id));
-  const lit = (id: string) => energised && !shed.has(id);
+  const pvRated = s.pvArrays.reduce((a, p) => a + p.ratedKWp, 0);
+  const pvGlow = Math.min(1, f.pv / Math.max(1, pvRated));
+  const running = s.diesels.filter((d) => d.state === 'running').length;
+  const parked = s.turbines.some((t) => t.status === 'stopped');
+  const dark = energised ? s.feeders.filter((x) => x.shed || x.breaker !== 'closed').length : s.feeders.length;
+  const grid = s.grid.breakerClosed ? s.grid.powerKW : 0;
+  const battery = energised && b.enabled ? b.powerKW : 0;
+  const kW = (p: number) => `${fmt(Math.abs(p))} kW`;
+
+  // what each length of the ring carries, added up from the grid intake towards the town
+  const nodes = Object.values(PLOT).map((p) => p.x);
+  const feeds = [grid, f.pv, f.wind, battery, f.diesel];
+  const carried = feeds.map((_, i) => feeds.slice(0, i + 1).reduce((a, p) => a + p, 0));
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="site" role="img" aria-label="Illustrated digital twin of the microgrid site">
+    <svg viewBox={`0 ${TOP} ${W} ${H - TOP}`} className="site" role="group" aria-label="Illustrated digital twin of the microgrid site">
       <defs>
         <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor={skyTop} />
           <stop offset="1" stopColor={skyBottom} />
         </linearGradient>
         <linearGradient id="ground" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={night ? '#0b1a14' : '#1d3a2b'} />
-          <stop offset="1" stopColor={night ? '#050c0a' : '#0f1f18'} />
+          <stop offset="0" stopColor={c('#7fa678', '#12241c')} />
+          <stop offset="1" stopColor={c('#5c8a5a', '#0c1a14')} />
+        </linearGradient>
+        <linearGradient id="soil" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#2b2a2c" />
+          <stop offset="0.35" stopColor="#1a1e29" />
+          <stop offset="1" stopColor="#101725" />
         </linearGradient>
         <linearGradient id="panel" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor={mix('#1b2d55', '#f2b33d', pvGlow * 0.55)} />
-          <stop offset="1" stopColor={mix('#0f1a33', '#d28e05', pvGlow * 0.35)} />
+          <stop offset="0" stopColor={c('#4a7fc0', '#1b2d55')} />
+          <stop offset="1" stopColor={c('#1d3f78', '#0f1a33')} />
+        </linearGradient>
+        <linearGradient id="tower" x1="0" x2="1">
+          <stop offset="0" stopColor={c('#ffffff', '#8a97ad')} />
+          <stop offset="1" stopColor={c('#b3bfce', '#4d5a70')} />
         </linearGradient>
         <radialGradient id="sunglow">
           <stop offset="0" stopColor="#fff3c4" stopOpacity="0.9" />
-          <stop offset="0.35" stopColor="#f2b33d" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#f2b33d" stopOpacity="0" />
+          <stop offset="0.35" stopColor="#ffd98a" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#ffd98a" stopOpacity="0" />
         </radialGradient>
-        <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="6" />
-        </filter>
+        <radialGradient id="lampglow">
+          <stop offset="0" stopColor="#ffe29a" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#ffe29a" stopOpacity="0" />
+        </radialGradient>
+        {/* soft edges come from gradients, because a blur filter would be computed again for every frame */}
+        {[
+          ['cloudDay', mix('#f3f6fa', '#7d8897', s.weather.cloudCover ** 3)],
+          ['cloudNight', '#3b455d'],
+        ].map(([id, col]) => (
+          <radialGradient key={id} id={id}>
+            <stop offset="0.45" stopColor={col} />
+            <stop offset="1" stopColor={col} stopOpacity="0" />
+          </radialGradient>
+        ))}
       </defs>
 
-      {/* sky */}
-      <rect width={W} height={GROUND + 4} fill="url(#sky)" />
-      <g opacity={night ? 1 : Math.max(0, Math.min(1, (-elev + 2) / 8))}>
+      {/* ── sky ── */}
+      <rect width={W} height={HORIZON + 4} fill="url(#sky)" />
+      <g opacity={(night ? 1 : Math.max(0, Math.min(1, (-elev + 2) / 8))) * (1 - s.weather.cloudCover * 0.8)}>
         {stars.map((st, i) => (
           <circle key={i} cx={st.x} cy={st.y} r={st.r} fill="#dbe7ff" className="st-star" style={{ animationDelay: `${(i % 7) * 0.4}s` }} />
         ))}
       </g>
       {elev > -8 && (
-        <g transform={`translate(${sunX},${sunY})`} opacity={1 - s.weather.cloudCover * 0.6}>
+        <g className="st-orb" transform={`translate(${sunX},${sunY})`} opacity={1 - s.weather.cloudCover * 0.6}>
           <circle r={70} fill="url(#sunglow)" />
-          <circle r={18} fill="#ffe08a" />
+          <circle r={18} fill="#fff0b8" />
         </g>
       )}
-      {night && moonY < GROUND && (
-        <g transform={`translate(${moonX},${moonY})`}>
-          <circle r={14} fill="#e8edf7" />
-          <circle r={14} cx={6} cy={-4} fill={skyTop} />
+      {night && moonY < HORIZON && (
+        <g className="st-orb" transform={`translate(${moonX},${moonY})`}>
+          <path d="M4,-13.5 A14,14 0 1 0 13,6 A11,11 0 0 1 4,-13.5 Z" fill="#e8edf7" />
         </g>
       )}
       <g className="st-clouds">
-        {clouds.slice(0, nClouds).map((c, i) => (
-          <g key={i} className="st-cloud" style={{ animationDuration: `${cloudDur * (1 + (i % 3) * 0.25)}s`, animationDelay: `${c.delay * (cloudDur / 60)}s` }}>
-            <g transform={`translate(0,${c.y}) scale(${c.scale})`} opacity={night ? 0.35 : 0.55 + s.weather.cloudCover * 0.35}>
-              <ellipse cx={0} cy={0} rx={60} ry={20} fill={night ? '#38425a' : '#cfd8e6'} filter="url(#soft)" />
-              <ellipse cx={-28} cy={-12} rx={30} ry={20} fill={night ? '#38425a' : '#dfe6f0'} filter="url(#soft)" />
-              <ellipse cx={22} cy={-16} rx={36} ry={24} fill={night ? '#3e4862' : '#e9eef5'} filter="url(#soft)" />
-            </g>
-          </g>
+        {clouds.map((cl, i) => (
+          <Cloud key={i} i={i} y={cl.y} scale={cl.scale} wind={s.weather.windSpeed} shown={i < nClouds} night={night} cover={s.weather.cloudCover} />
         ))}
       </g>
+      {/* wind: streaks drift faster in stronger wind */}
+      {s.weather.windSpeed > 2 && (
+        <g className="st-wind" aria-hidden="true">
+          {[90, 140, 200, 250, 300].map((y, i) => (
+            <Gust key={y} i={i} y={y} wind={s.weather.windSpeed} />
+          ))}
+        </g>
+      )}
 
-      {/* distant hills */}
-      <path d={`M0,${GROUND - 30} C200,${GROUND - 80} 340,${GROUND - 20} 520,${GROUND - 50} S860,${GROUND - 90} 1200,${GROUND - 40} L1200,${GROUND} L0,${GROUND} Z`} fill={night ? '#0a1522' : '#24425a'} opacity={0.7} />
-      <rect y={GROUND} width={W} height={H - GROUND} fill="url(#ground)" />
+      {/* ── land: hills, tree line, one level site and a service road ── */}
+      <path d={`M0,316 C160,284 300,330 470,312 S800,282 960,310 S1130,300 1200,318 V${HORIZON + 4} H0 Z`} fill={c('#8fb0bd', '#0d1826')} />
+      <path d={`M0,338 C220,318 420,346 640,332 S1020,326 1200,340 V${HORIZON + 4} H0 Z`} fill={c('#6f9a83', '#0e1f1c')} />
+      <rect y={HORIZON} width={W} height={CUT - HORIZON} fill="url(#ground)" />
+      {[204, 388, 572, 756, 940].map((x) => (
+        <g key={x}>
+          <Tree x={x - 5} y={364} k={0.8} c={c} />
+          <Tree x={x + 6} y={370} c={c} />
+        </g>
+      ))}
+      <rect y={410} width={W} height={15} fill={c('#6b7076', '#1a2027')} />
+      <path d={`M0,417.5 H${W}`} stroke={c('#e8e4d4', '#4a4f55')} strokeWidth={1.2} strokeDasharray="16 14" />
 
-      {/* ── utility grid: pylons & substation ── */}
-      <g className="st-asset" onClick={() => nav('/grid')}>
-        {[50, 150].map((x) => (
-          <g key={x} stroke="#9aa8c3" strokeWidth={2} fill="none" opacity={0.85}>
-            <path d={`M${x - 16},${GROUND} L${x},${GROUND - 150} L${x + 16},${GROUND}`} />
-            <path d={`M${x - 26},${GROUND - 120} L${x + 26},${GROUND - 120} M${x - 20},${GROUND - 95} L${x + 20},${GROUND - 95} M${x - 11},${GROUND - 60} L${x + 11},${GROUND - 60}`} />
-          </g>
-        ))}
-        <path
-          d={`M0,${GROUND - 112} Q100,${GROUND - 90} 150,${GROUND - 120} T245,${GROUND - 62}`}
-          className={`st-line ${s.grid.breakerClosed ? '' : 'dead'}`}
-        />
-        <path d={`M0,${GROUND - 88} Q100,${GROUND - 66} 150,${GROUND - 95} T245,${GROUND - 52}`} className={`st-line ${s.grid.breakerClosed ? '' : 'dead'}`} />
-        <rect x={215} y={GROUND - 62} width={60} height={62} rx={4} fill="#26324d" stroke="#3a4b72" />
-        <circle cx={235} cy={GROUND - 36} r={10} fill="none" stroke="#9aa8c3" strokeWidth={2} />
-        <circle cx={255} cy={GROUND - 36} r={10} fill="none" stroke="#9aa8c3" strokeWidth={2} />
-        {!s.grid.available && (
-          <text x={140} y={GROUND - 170} textAnchor="middle" className="st-crit-text">
-            ⚡ UTILITY OUTAGE
-          </text>
-        )}
-        <Cable x={245} y={GROUND} power={s.grid.powerKW} color={SOURCE_COLORS.grid} alive={s.grid.breakerClosed} />
-        <Label x={150} y={GROUND + 24} title="Grid" value={s.grid.breakerClosed ? `${fmt(s.grid.powerKW)} kW` : 'open'} color={SOURCE_COLORS.grid} />
-      </g>
+      {/* ── buried side ── */}
+      <rect y={CUT} width={W} height={H - CUT} fill="url(#soil)" />
+      <rect y={CUT} width={W} height={3} fill={c('#3f6440', '#0a1510')} />
+      <rect x={nodes[0] - 14} y={RING_Y - 8} width={nodes[5] - nodes[0] + 28} height={16} rx={8} className="st-duct" />
+      <path d={`M${nodes[0]},${RING_Y} H${nodes[5]}`} className={`st-ring ${s.bus.mode}`} />
+      {energised && carried.map((p, i) => <FlowPath key={i} d={`M${nodes[i] + 9},${RING_Y} H${nodes[i + 1] - 9}`} power={p} color="#ffffff" scale={0.75} />)}
 
-      {/* ── solar field ── */}
-      <g className="st-asset" onClick={() => nav('/solar')}>
-        {[0, 1, 2].map((row) => (
-          <g key={row}>
-            {Array.from({ length: 7 - row }, (_, i) => {
-              const x = 320 + i * 38 + row * 16;
-              const y = GROUND - 34 + row * 14;
-              return (
-                <g key={i}>
-                  <line x1={x + 14} y1={y + 10} x2={x + 14} y2={y + 26} stroke="#55627d" strokeWidth={2} />
-                  <path d={`M${x},${y + 14} L${x + 10},${y - 4} L${x + 40},${y - 4} L${x + 32},${y + 14} Z`} fill="url(#panel)" stroke="#5a7bb5" strokeWidth={0.8} />
-                </g>
-              );
+      {/* ── six plots ── */}
+      <Plot
+        at={PLOT.grid}
+        title="Utility grid"
+        value={kW(grid)}
+        detail={!s.grid.available ? 'Outage on the utility line' : !s.grid.breakerClosed ? 'Breaker open' : grid > 0.5 ? 'Importing' : grid < -0.5 ? 'Exporting' : 'Connected, no exchange'}
+        warn={!s.grid.available || !s.grid.breakerClosed}
+        power={grid}
+        live={s.grid.breakerClosed}
+        color={SOURCE_COLORS.grid}
+        open={() => nav('/grid')}
+      >
+        <Substation x={PLOT.grid.x} live={s.grid.available} c={c} />
+      </Plot>
+      <Plot
+        at={PLOT.solar}
+        title="Solar field"
+        value={kW(f.pv)}
+        detail={f.pv < 0.5 && elev <= 0 ? `No sun · ${fmt(pvRated)} kWp` : `${fmt((f.pv / Math.max(1, pvRated)) * 100)} % of ${fmt(pvRated)} kWp`}
+        power={f.pv}
+        live={energised}
+        color={SOURCE_COLORS.pv}
+        open={() => nav('/solar')}
+      >
+        <SolarField x={PLOT.solar.x} c={c} />
+        {/* light on the panels: more and brighter marks with more irradiance */}
+        {s.weather.irradiance > 40 && (
+          <g className="st-rays" opacity={Math.min(0.9, 0.15 + s.weather.irradiance / 1100)}>
+            {Array.from({ length: 6 }, (_, i) => {
+              const x = PLOT.solar.x - 70 + i * 25;
+              return <line key={i} x1={x + (sunX - x) * 0.24} y1={350 + (sunY - 350) * 0.24} x2={x} y2={350} />;
             })}
           </g>
-        ))}
-        {pvGlow > 0.05 && <ellipse cx={450} cy={GROUND - 20} rx={160} ry={30} fill="#f2b33d" opacity={pvGlow * 0.12} filter="url(#soft)" />}
-        <Cable x={450} y={GROUND + 6} power={f.pv} color={SOURCE_COLORS.pv} alive={energised} />
-        <Label x={450} y={GROUND + 40} title={`Solar PV · ${fmt(s.pvArrays.reduce((a, p) => a + p.ratedKWp, 0))} kWp`} value={`${fmt(f.pv)} kW`} color={SOURCE_COLORS.pv} />
-      </g>
-
-      {/* ── wind turbines ── */}
-      {s.turbines.map((t, i) => (
-        <Turbine key={t.id} x={640 + i * (s.turbines.length > 2 ? 60 : 95)} rpm={t.rotorRpm} stopped={t.status === 'stopped'} power={energised ? t.powerKW : 0} onClick={() => nav('/wind')} />
-      ))}
-      <Label x={687} y={GROUND + 40} title={`Wind · ${s.turbines.length} × ${fmt(s.turbines[0]?.ratedKW ?? 0)} kW`} value={`${fmt(f.wind)} kW`} color={SOURCE_COLORS.wind} />
-
-      {/* ── battery storage ── */}
-      <g className="st-asset" onClick={() => nav('/storage')}>
-        <rect x={800} y={GROUND - 52} width={96} height={52} rx={4} fill="#2a2f55" stroke="#6b63c9" />
-        {Array.from({ length: 6 }, (_, i) => (
-          <line key={i} x1={810 + i * 15} y1={GROUND - 46} x2={810 + i * 15} y2={GROUND - 6} stroke="#3b4277" strokeWidth={2} />
-        ))}
-        <rect x={906} y={GROUND - 50} width={12} height={46} rx={3} fill="#0b1222" stroke="#4a527f" />
-        <rect x={908} y={GROUND - 48 + 42 * (1 - b.soc)} width={8} height={42 * b.soc} rx={2} fill={b.soc < s.controls.reserveSoc ? '#f0b429' : SOURCE_COLORS.battery} />
-        {b.mode !== 'idle' && (
-          <text x={848} y={GROUND - 60} textAnchor="middle" className="st-bess-arrow" fill={SOURCE_COLORS.battery}>
-            {b.mode === 'charging' ? '▲ charging from bus' : '▼ discharging to bus'}
-          </text>
         )}
-        <Cable x={848} y={GROUND} power={b.powerKW} color={SOURCE_COLORS.battery} alive={energised && b.enabled} />
-        <Label x={850} y={GROUND + 40} title={`BESS · SoC ${(b.soc * 100).toFixed(0)} %`} value={`${fmt(b.powerKW)} kW`} color={SOURCE_COLORS.battery} />
-      </g>
+        {pvGlow > 0.05 && <path d="M207,404 L214,353 H352 L359,404 Z" fill="#ffe9a8" opacity={pvGlow * 0.16} pointerEvents="none" />}
+      </Plot>
+      <Plot
+        at={PLOT.wind}
+        title="Wind farm"
+        value={kW(f.wind)}
+        detail={`${s.turbines.length} × ${fmt(s.turbines[0]?.ratedKW ?? 0)} kW · ${s.weather.windSpeed.toFixed(1)} m/s`}
+        warn={parked}
+        power={f.wind}
+        live={energised}
+        color={SOURCE_COLORS.wind}
+        open={() => nav('/wind')}
+      >
+        <WindFarm x={PLOT.wind.x} turbines={s.turbines} c={c} />
+      </Plot>
+      <Plot
+        at={PLOT.storage}
+        title="Battery"
+        value={kW(battery)}
+        detail={`${!b.enabled ? 'Switched off' : battery < -0.5 ? 'Charging' : battery > 0.5 ? 'Discharging' : 'Idle'} · ${fmt(b.soc * 100)} % full`}
+        warn={!b.enabled || b.soc < s.controls.reserveSoc}
+        power={battery}
+        live={energised && b.enabled}
+        color={SOURCE_COLORS.battery}
+        open={() => nav('/storage')}
+      >
+        <BatteryYard x={PLOT.storage.x} soc={b.soc} low={b.soc < s.controls.reserveSoc} c={c} />
+      </Plot>
+      <Plot
+        at={PLOT.diesel}
+        title="Diesel generators"
+        value={kW(f.diesel)}
+        detail={running ? `${running} of ${s.diesels.length} running` : s.diesels.some((d) => d.state === 'starting') ? 'Starting' : `Standby · ${s.diesels.length} units`}
+        power={f.diesel}
+        live={running > 0}
+        color={SOURCE_COLORS.diesel}
+        open={() => nav('/diesel')}
+      >
+        <DieselYard x={PLOT.diesel.x} diesels={s.diesels} c={c} />
+      </Plot>
+      <Plot
+        at={PLOT.town}
+        title="Town"
+        value={kW(energised ? f.load : 0)}
+        detail={dark ? `${dark} of ${s.feeders.length} feeders without supply` : `All ${s.feeders.length} feeders supplied`}
+        warn={dark > 0}
+        power={-f.load}
+        live={energised}
+        color={SOURCE_COLORS.load}
+        open={() => nav('/loads')}
+      >
+        <Town x={PLOT.town.x} s={s} night={elev < 2} c={c} />
+      </Plot>
 
-      {/* ── diesel gensets ── */}
-      <g className="st-asset" onClick={() => nav('/diesel')}>
-        {s.diesels.map((d, i) => {
-          const n = s.diesels.length;
-          const x = 945 + i * (n > 2 ? 36 : 52);
-          const on = d.state === 'running' || d.state === 'starting' || d.state === 'cooldown';
-          return (
-            <g key={d.id}>
-              <rect x={x} y={GROUND - 34} width={n > 2 ? 32 : 44} height={34} rx={3} fill="#3b2a22" stroke={on ? SOURCE_COLORS.diesel : '#5a4335'} />
-              <rect x={x + (n > 2 ? 22 : 30)} y={GROUND - 50} width={6} height={16} fill="#5a4335" />
-              {on &&
-                [0, 1, 2].map((k) => (
-                  <circle key={k} cx={x + (n > 2 ? 25 : 33)} cy={GROUND - 54} r={5} className="st-smoke" style={{ animationDelay: `${k * 0.6}s` }} />
-                ))}
-            </g>
-          );
-        })}
-        <Cable x={995} y={GROUND} power={f.diesel} color={SOURCE_COLORS.diesel} alive={runningDg.length > 0} />
-        <Label x={995} y={GROUND + 40} title={`Diesel · ${runningDg.length}/${s.diesels.length} on`} value={`${fmt(f.diesel)} kW`} color={SOURCE_COLORS.diesel} />
-      </g>
+      {/* switchgear where each plot joins the ring */}
+      {nodes.map((x) => (
+        <rect key={x} x={x - 6} y={RING_Y - 6} width={12} height={12} rx={2.5} className={`st-node ${s.bus.mode}`} pointerEvents="none" />
+      ))}
 
-      {/* ── town / loads ── */}
-      <g className="st-asset" onClick={() => nav('/loads')}>
-        {/* hospital */}
-        <rect x={1060} y={GROUND - 78} width={64} height={78} fill="#2a3550" stroke="#3a4b72" />
-        <rect x={1084} y={GROUND - 72} width={16} height={16} rx={2} fill={lit('fd-1') ? '#f2545b' : '#3a3f4d'} />
-        <path d={`M1092,${GROUND - 70} v12 M1086,${GROUND - 64} h12`} stroke="#fff" strokeWidth={3} opacity={lit('fd-1') ? 1 : 0.3} />
-        {Array.from({ length: 6 }, (_, i) => (
-          <rect key={i} x={1066 + (i % 3) * 19} y={GROUND - 48 + Math.floor(i / 3) * 20} width={12} height={10} fill={lit('fd-1') ? (night ? '#ffe29a' : '#9fc3ee') : '#141a28'} />
-        ))}
-        {/* water tower */}
-        <rect x={1136} y={GROUND - 96} width={36} height={22} rx={6} fill="#33415f" stroke="#4b5c82" />
-        <path d={`M1142,${GROUND - 74} L1138,${GROUND} M1166,${GROUND - 74} L1170,${GROUND} M1140,${GROUND - 40} L1168,${GROUND - 40}`} stroke="#4b5c82" strokeWidth={3} />
-        <circle cx={1154} cy={GROUND - 85} r={4} fill={lit('fd-2') ? '#00a888' : '#3a3f4d'} />
-        {/* street lights */}
-        {[1050, 1132, 1190].map((x) => (
-          <g key={x}>
-            <line x1={x} y1={GROUND} x2={x} y2={GROUND - 40} stroke="#55627d" strokeWidth={2} />
-            <circle cx={x} cy={GROUND - 42} r={3} fill={lit('fd-6') && night ? '#ffe29a' : '#3a3f4d'} />
-            {lit('fd-6') && night && <circle cx={x} cy={GROUND - 42} r={14} fill="#ffe29a" opacity={0.18} filter="url(#soft)" />}
-          </g>
-        ))}
-        <Cable x={1110} y={GROUND} power={-f.load} color={SOURCE_COLORS.load} alive={energised} />
-        <Label x={1128} y={GROUND + 40} title={`Loads · ${shed.size ? `${shed.size} shed` : 'all on'}`} value={`${fmt(f.load)} kW`} color={SOURCE_COLORS.load} />
-      </g>
+      {/* rain under heavy cloud */}
+      {s.weather.cloudCover > 0.88 && (
+        <g className="st-rain" aria-hidden="true" pointerEvents="none">
+          {Array.from({ length: 46 }, (_, i) => (
+            <line key={i} x1={(i * 173) % W} x2={((i * 173) % W) - 5} y1={0} y2={16} style={{ animationDelay: `${-(i * 0.137) % 0.9}s` }} />
+          ))}
+        </g>
+      )}
 
-      {/* ── main bus (buried cable trench) ── */}
-      <rect x={230} y={BUS_Y - 3} width={900} height={6} rx={3} className={`st-bus ${s.bus.mode}`} />
-      <text x={240} y={BUS_Y + 22} className="st-bus-text">
-        0.415 kV MAIN BUS · {s.bus.mode === 'blackout' ? 'DE-ENERGISED' : `${s.bus.frequency.toFixed(2)} Hz · ${s.bus.mode}`}
+      {!s.grid.available && <Notice x={PLOT.grid.x} y={192} text="UTILITY OUTAGE" critical />}
+      {parked && <Notice x={PLOT.wind.x} y={66} text="PARKED: HIGH WIND" />}
+      {!energised && <Notice x={PLOT.town.x} y={246} text="BLACKOUT" critical />}
+
+      <text x={PLOT.grid.x - PLOT.grid.w / 2} y={600} className="st-foot">
+        <tspan className="st-foot-strong">11 kV site ring</tspan>
+        <tspan dx={12}>{MODE_TEXT[s.bus.mode]}</tspan>
+        {energised && <tspan dx={12}>{`${(s.bus.voltagePu * SITE.mediumKV).toFixed(2)} kV`}</tspan>}
+        {energised && <tspan dx={12}>{`${s.bus.frequency.toFixed(2)} Hz`}</tspan>}
       </text>
-      {!energised && <rect width={W} height={H} fill="#000" opacity={0.35} pointerEvents="none" />}
+      <text x={PLOT.town.x + PLOT.town.w / 2} y={600} textAnchor="end" className="st-foot">
+        Arrow down: power into the ring. Arrow up: power out of the ring.
+      </text>
     </svg>
   );
 }
