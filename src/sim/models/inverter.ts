@@ -15,6 +15,9 @@ export function inverterEfficiency(loading: number, peak: number): number {
   return clamp(pOut / (pOut + loss), 0, peak);
 }
 
+/** Heat-sink temperature where the inverter starts to protect itself by limiting power. */
+export const DERATE_START_C = 65;
+
 /**
  * Convert DC input into AC output honouring the AC rating (clipping) and an
  * optional curtailment set-point from the energy management system.
@@ -25,19 +28,22 @@ export function stepInverter(
   setpointKW: number | null,
   ambient: number,
   dtS: number,
+  /** Heat-sink rise at full load; much higher when the cooling fan has failed */
+  tempRise = 28,
 ): Inverter {
   if (!inv.enabled) {
     return { ...inv, dcInKW, acOutKW: 0, availableKW: 0, efficiency: 0, loadingPct: 0, clippingKW: 0, curtailedKW: 0, status: 'offline' };
   }
   const eta = inverterEfficiency(Math.min(dcInKW / inv.ratedKW, 1.2), inv.peakEfficiency);
   const rawAc = dcInKW * eta;
-  const available = Math.min(rawAc, inv.ratedKW);
-  const clipping = Math.max(0, rawAc - inv.ratedKW);
+  const limit = inv.ratedKW * clamp(1 - (inv.temperature - DERATE_START_C) / 25, 0.3, 1);
+  const available = Math.min(rawAc, limit);
+  const clipping = Math.max(0, rawAc - limit);
   const ac = setpointKW === null ? available : clamp(setpointKW, 0, available);
   const curtailed = available - ac;
   const loading = ac / inv.ratedKW;
   // first-order heat-sink temperature
-  const target = ambient + 28 * loading;
+  const target = ambient + tempRise * loading;
   const k = 1 - Math.exp(-dtS / 900);
   const temperature = inv.temperature + (target - inv.temperature) * k;
   return {

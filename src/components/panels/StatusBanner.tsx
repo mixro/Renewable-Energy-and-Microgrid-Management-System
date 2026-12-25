@@ -15,6 +15,16 @@ export function StatusBanner() {
         </span>
       </div>
     );
+  if (s.controls.islandCommand && s.grid.available)
+    return (
+      <div className="banner info" role="status">
+        <ShieldAlert size={18} />
+        <span>
+          <strong>Planned island.</strong> The utility is healthy, but the operator keeps CB-01 open.{' '}
+          {s.bus.formingSource === 'battery' ? 'BESS' : 'Diesel'} is forming the grid.
+        </span>
+      </div>
+    );
   if (!s.grid.available || !s.grid.breakerClosed) {
     const shed = s.feeders.filter((f) => f.shed);
     return (

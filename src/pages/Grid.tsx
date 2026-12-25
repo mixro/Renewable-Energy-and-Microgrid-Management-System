@@ -6,6 +6,7 @@ import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { Meter, ToggleRow } from '@/components/ui/Controls';
 import { Legend, TimeChart } from '@/components/charts/TimeChart';
 import { tariffAt, tariffBand, SITE } from '@/sim/config';
+import { CAP_BANK, lineCurrent } from '@/sim/models/reactive';
 import { formatDuration, hourOfDay } from '@/sim/time';
 import { setControl, setOverride } from '@/state/actions';
 import { useSim } from '@/state/SimulationContext';
@@ -19,6 +20,8 @@ export default function Grid() {
   const g = s.grid;
   const hour = hourOfDay(s.t);
   const fastData = fast.map((p) => ({ t: p.tick, frequency: p.frequency, voltage: p.voltage * 415 }));
+  const q = s.reactive;
+  const loadAmps = lineCurrent(s.flows.load, q.source, SITE.nominalVoltageKV * Math.max(0.01, s.bus.voltagePu));
   const tariffs = Array.from({ length: 24 }, (_, h) => ({ h, v: tariffAt(h) }));
 
   return (
@@ -34,7 +37,7 @@ export default function Grid() {
           foot={!g.breakerClosed ? 'Breaker open' : g.powerKW >= 0 ? `Import · limit ${g.importLimitKW} kW` : `Export · limit ${g.exportLimitKW} kW`}
         />
         <Stat label="Frequency" icon={<Waves size={14} />} color="var(--st-good)" value={s.bus.frequency.toFixed(3)} unit="Hz" foot={`Nominal ${SITE.nominalFrequency} Hz · ±0.5 Hz band`} />
-        <Stat label="Bus voltage" icon={<Gauge size={14} />} color="var(--st-good)" value={fmt(s.bus.voltagePu * 415)} unit="V" foot={`${s.bus.voltagePu.toFixed(3)} pu`} />
+        <Stat label="Consumer voltage" icon={<Gauge size={14} />} color="var(--st-good)" value={fmt(s.bus.voltagePu * 415)} unit="V" foot={`${s.bus.voltagePu.toFixed(3)} pu · 11 kV ring at ${(s.bus.voltagePu * SITE.mediumKV).toFixed(2)} kV`} />
         <Stat label="Tariff now" icon={<Receipt size={14} />} color="var(--accent)" value={`$${g.tariff.toFixed(2)}`} unit="/kWh" foot={`${tariffBand(hour)} · feed-in $${SITE.feedInTariff.toFixed(2)}`} />
         <Stat label="Imported today" icon={<PlugZap size={14} />} color={G} value={fmt(s.today.gridImport)} unit="kWh" foot={`Exported ${fmt(s.today.gridExport)} kWh`} />
       </div>
@@ -74,6 +77,12 @@ export default function Grid() {
               <dt>Re-sync window</dt>
               <dd>5 min stable · Δf &lt; 0.1 Hz</dd>
             </dl>
+            <ToggleRow
+              label="Run as an island"
+              hint="Planned islanding: opens CB-01 although the utility is healthy"
+              on={s.controls.islandCommand}
+              onChange={(v) => update(setControl('islandCommand', v))}
+            />
             <div className="row wrap">
               {g.available ? (
                 <button className="btn danger" onClick={() => update(setOverride('gridOutage', true))}>
@@ -139,6 +148,42 @@ export default function Grid() {
         </Card>
       </div>
 
+      <Card title="Reactive power and power factor" icon={<Waves size={16} />} subtitle="Motors and transformers need reactive power (kvar) for their magnetic field. It does no work, but it loads the cables.">
+        <div className="grid cols-4">
+          <div className="stack">
+            <ToggleRow
+              label="Capacitor bank on automatic"
+              hint={`${CAP_BANK.steps} steps of ${CAP_BANK.stepKvar} kvar at the 415 V load board`}
+              on={s.controls.pfCorrection}
+              onChange={(v) => update(setControl('pfCorrection', v))}
+            />
+          </div>
+          <div>
+            <div className="xs muted">Loads draw</div>
+            <div className="stat-value" style={{ fontSize: 22 }}>
+              {fmt(q.load)}
+              <span className="unit">kvar</span>
+            </div>
+            <div className="xs muted">Capacitors supply {fmt(q.capacitor)} kvar</div>
+          </div>
+          <div>
+            <div className="xs muted">Power factor upstream</div>
+            <div className="stat-value" style={{ fontSize: 22, color: q.powerFactor < 0.95 ? 'var(--st-warn)' : undefined }}>
+              {q.powerFactor.toFixed(3)}
+            </div>
+            <div className="xs muted">Active {fmt(s.flows.load)} kW · reactive {fmt(q.source)} kvar</div>
+          </div>
+          <div>
+            <div className="xs muted">Current through TX-03 (415 V)</div>
+            <div className="stat-value" style={{ fontSize: 22 }}>
+              {fmt(loadAmps)}
+              <span className="unit">A</span>
+            </div>
+            <div className="xs muted">I = S / (√3 · V)</div>
+          </div>
+        </div>
+      </Card>
+
       <Card title="Transformers" icon={<Factory size={16} />} subtitle="Loading, losses and top-oil temperature (thermal time constant ≈ 2.5 h)" flush>
         <div className="table-wrap">
           <table className="data">
@@ -148,6 +193,7 @@ export default function Grid() {
                 <th className="num">Rating</th>
                 <th className="num">Voltage</th>
                 <th className="num">Power</th>
+                <th className="num">Current (HV side)</th>
                 <th style={{ width: 180 }}>Loading</th>
                 <th className="num">Losses</th>
                 <th className="num">Top-oil</th>
@@ -168,6 +214,7 @@ export default function Grid() {
                     {tx.primaryKV} / {tx.secondaryKV} kV
                   </td>
                   <td className="num mono">{fmt(Math.abs(tx.powerKW))} kW</td>
+                  <td className="num mono">{fmt(lineCurrent(tx.powerKW, tx.kvar, Math.max(tx.primaryKV, tx.secondaryKV)), 1)} A</td>
                   <td>
                     <div className="row">
                       <div style={{ flex: 1 }}>

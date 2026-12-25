@@ -33,7 +33,7 @@ export default function Storage() {
     <main className="page">
       <PageHeader />
       <div className="grid cols-3">
-        <Card title={b.name} icon={<BatteryCharging size={16} />} actions={<StatusBadge status={b.enabled ? 'online' : 'offline'} />}>
+        <Card title={b.name} icon={<BatteryCharging size={16} />} actions={<StatusBadge status={!b.enabled ? 'offline' : b.status === 'fault' ? 'fault' : 'online'} />}>
           <div className="stack" style={{ alignItems: 'center' }}>
             <RadialGauge
               value={b.soc}

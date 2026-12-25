@@ -131,7 +131,7 @@ export const SCENARIOS: Scenario[] = [
       { at: 0, title: 'Front approaching', narration: 'Storm front approaching: wind rising, sky darkening.' },
       { at: 20 * M, title: 'Gusts strengthen', narration: 'Wind at 18 m/s: turbines at rated power, pitch-regulated.', apply: overrides({ windSpeed: 18, cloudCover: 0.85 }) },
       { at: 45 * M, title: 'Cut-out', narration: 'Gusts exceed 25 m/s: turbines feather and park for protection.', severity: 'warning', apply: overrides({ windSpeed: 27, cloudCover: 0.97 }) },
-      { at: 60 * M, title: 'Line fault', narration: 'Lightning on the 11 kV line: the protection trips the intertie and the site islands.', severity: 'critical', apply: overrides({ gridOutage: true }) },
+      { at: 60 * M, title: 'Line fault', narration: 'Lightning on the 33 kV line: the protection trips the intertie and the site islands.', severity: 'critical', apply: overrides({ gridOutage: true }) },
       { at: 2 * H, title: 'Storm passes', narration: 'Storm passes: wind drops back into the generating range.', severity: 'success', apply: overrides({ windSpeed: 13, cloudCover: 0.6 }) },
       { at: 3 * H, title: 'Line repaired', narration: 'Line crew clears the fault: utility restored.', severity: 'success', apply: overrides({ gridOutage: false }) },
       { at: 4 * H, title: 'Complete', narration: 'Scenario complete: weather model resumes.', severity: 'success', apply: overrides({ windSpeed: null, cloudCover: null }) },
@@ -173,7 +173,7 @@ function cleanup(s: SimState): SimState {
     ...s,
     scenario: null,
     overrides: { ...defaultOverrides },
-    controls: { ...s.controls, exportAllowed: true },
+    controls: { ...s.controls, exportAllowed: true, islandCommand: false },
     batteries: s.batteries.map((b) => ({ ...b, enabled: true })),
   };
 }
@@ -182,7 +182,7 @@ export function startScenario(s0: SimState, id: string): SimState {
   const sc = getScenario(id);
   if (!sc) return s0;
   let s = s0.scenario ? cleanup(s0) : s0;
-  s = teleportToHour({ ...s, overrides: { ...defaultOverrides }, grid: { ...s.grid } }, sc.startHour);
+  s = teleportToHour({ ...s, overrides: { ...defaultOverrides }, controls: { ...s.controls, islandCommand: false }, grid: { ...s.grid } }, sc.startHour);
   s = sc.setup(s);
   s = { ...s, scenario: { id, startT: s.t, nextStep: 0 } };
   return log(s, 'info', 'Scenario', `Started “${sc.title}”`);

@@ -4,11 +4,12 @@ import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Stat } from '@/components/ui/Stat';
 import { Badge, type Tone } from '@/components/ui/Badge';
-import { Meter, Slider, ToggleRow } from '@/components/ui/Controls';
+import { Meter, Slider, Switch, ToggleRow } from '@/components/ui/Controls';
 import { Legend, TimeChart } from '@/components/charts/TimeChart';
 import { profileAt } from '@/sim/models/load';
+import { lineCurrent } from '@/sim/models/reactive';
 import type { LoadClass } from '@/sim/types';
-import { setControl, setOverride } from '@/state/actions';
+import { setControl, setFeederBreaker, setOverride } from '@/state/actions';
 import { useSim } from '@/state/SimulationContext';
 import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt } from '@/utils/format';
@@ -58,8 +59,11 @@ export default function Loads() {
                 <th>Profile</th>
                 <th className="num">Demand</th>
                 <th className="num">Served</th>
-                <th style={{ width: 200 }}>Share of total demand</th>
+                <th className="num">Power factor</th>
+                <th className="num">Current</th>
+                <th style={{ width: 130 }}>Share of demand</th>
                 <th>Supply</th>
+                <th>Breaker</th>
               </tr>
             </thead>
             <tbody>
@@ -72,12 +76,18 @@ export default function Loads() {
                   <td className="secondary">{f.profile}</td>
                   <td className="num mono">{fmt(f.demandKW, 1)} kW</td>
                   <td className="num mono">{fmt(f.servedKW, 1)} kW</td>
+                  <td className="num mono">{f.powerFactor.toFixed(2)}</td>
+                  <td className="num mono">{fmt(lineCurrent(f.servedKW, f.kvar, 0.415 * s.bus.voltagePu))} A</td>
                   <td>
                     <Meter value={f.demandKW / Math.max(1, s.flows.demand)} color={CLASS_COLOR[f.loadClass]} label="share" />
                   </td>
                   <td>
                     {s.bus.mode === 'blackout' ? (
                       <Badge tone="crit">De-energised</Badge>
+                    ) : f.breaker === 'tripped' ? (
+                      <Badge tone="crit">Tripped</Badge>
+                    ) : f.breaker === 'open' ? (
+                      <Badge tone="idle">Isolated</Badge>
                     ) : f.shed ? (
                       <Badge tone="warn">Shed</Badge>
                     ) : f.servedKW < f.demandKW - 0.5 ? (
@@ -85,6 +95,9 @@ export default function Loads() {
                     ) : (
                       <Badge tone="good">Supplied</Badge>
                     )}
+                  </td>
+                  <td>
+                    <Switch on={f.breaker === 'closed'} label={`${f.name} breaker closed`} onChange={(v) => update(setFeederBreaker(f.id, v ? 'closed' : 'open'))} />
                   </td>
                 </tr>
               ))}

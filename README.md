@@ -29,8 +29,11 @@ starts diesel generators, sheds non-critical load and re-synchronises to the uti
 | Wind turbine | Cubic power curve between cut-in / rated / cut-out speeds, high-wind shutdown |
 | BESS | SoC window, charge/discharge efficiency (√RTE), CC/CV taper, temperature, cycle count & SoH fade |
 | Diesel genset | Start-up delay, minimum load, minimum run time, cool-down, Willans-line fuel model |
-| Transformer | No-load + load losses, loading, IEC-style top-oil temperature |
-| Grid | Import/export limits, time-of-use tariff, outage detection, 5-minute re-synchronisation |
+| Transformer | No-load + load losses, loading from real and reactive power, IEC-style top-oil temperature |
+| Network | 33 kV utility line, 11 kV site ring, 415 V consumer board; five transformers, feeder breakers with earth-fault tripping |
+| Reactive power | Power factor per feeder, automatic 8 × 25 kvar capacitor bank, line currents |
+| Equipment faults | 14 faults with physical effects (`src/sim/faults.ts`), such as a failed inverter fan, a soiled array or a genset that does not start |
+| Grid | Planned islanding, import/export limits, time-of-use tariff, outage detection, 5-minute re-synchronisation |
 | Loads | Profile-based feeders (hospital, water, residential, commercial, industrial) with critical / essential / deferrable priority |
 
 ## Getting started
