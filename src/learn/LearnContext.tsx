@@ -121,17 +121,23 @@ export function LearnProvider({ children }: { children: ReactNode }) {
   const target = finished ? undefined : cur?.target;
   useEffect(() => {
     if (!target) return;
-    let shown = false;
+    // charts above the target can still move it while the page loads, so look a few times
+    let looks = 6;
+    let lastY = window.scrollY;
+    const stop = () => (looks = 0);
     let el: Element | null = null;
     const find = () => {
       const hit = document.querySelector(`main ${target}`);
-      if (hit === el && el?.isConnected) return;
-      el?.removeAttribute('data-learn-target');
-      el = hit;
-      if (!el) return;
-      el.setAttribute('data-learn-target', '');
-      if (!shown) {
-        shown = true;
+      if (hit !== el || !el?.isConnected) {
+        el?.removeAttribute('data-learn-target');
+        el = hit;
+        el?.setAttribute('data-learn-target', '');
+      }
+      // wait while a smooth scroll is still on its way, or it would start again and again
+      const still = window.scrollY === lastY;
+      lastY = window.scrollY;
+      if (el && looks > 0 && still) {
+        looks--;
         const r = el.getBoundingClientRect();
         const bar = document.querySelector('.lesson-bar')?.getBoundingClientRect().bottom ?? 0;
         if (r.top < bar || r.bottom > window.innerHeight - 20) {
@@ -142,7 +148,11 @@ export function LearnProvider({ children }: { children: ReactNode }) {
     };
     find();
     const id = window.setInterval(find, 300);
+    // never fight with a student who scrolls
+    const input = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+    input.forEach((e) => window.addEventListener(e, stop, { passive: true }));
     return () => {
+      input.forEach((e) => window.removeEventListener(e, stop));
       window.clearInterval(id);
       el?.removeAttribute('data-learn-target');
     };
