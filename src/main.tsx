@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import { ExerciseProvider } from './learn/ExerciseContext';
 import { LearnProvider } from './learn/LearnContext';
 import { SimulationProvider } from './state/SimulationContext';
 import './styles/global.css';
@@ -15,7 +16,9 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <SimulationProvider>
         <LearnProvider>
-          <App />
+          <ExerciseProvider>
+            <App />
+          </ExerciseProvider>
         </LearnProvider>
       </SimulationProvider>
     </BrowserRouter>

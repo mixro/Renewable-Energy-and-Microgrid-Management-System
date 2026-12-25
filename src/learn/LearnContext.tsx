@@ -18,6 +18,8 @@ interface LearnValue {
   /** Carry out the task of this step for the student */
   solve: () => void;
   leave: () => void;
+  /** End the lesson without touching the plant or the page */
+  close: () => void;
 }
 
 const Ctx = createContext<LearnValue | null>(null);
@@ -104,12 +106,16 @@ export function LearnProvider({ children }: { children: ReactNode }) {
     else setSolvedAt(step);
   }, [cur, step, update]);
 
-  const leave = useCallback(() => {
+  const close = useCallback(() => {
     setActive(null);
     setFinished(false);
+  }, []);
+
+  const leave = useCallback(() => {
+    close();
     restore();
     navigate('/learn');
-  }, [restore, navigate]);
+  }, [close, restore, navigate]);
 
   // point at the part of the page the step talks about
   const target = finished ? undefined : cur?.target;
@@ -142,7 +148,7 @@ export function LearnProvider({ children }: { children: ReactNode }) {
     };
   }, [target, step, active?.id, pathname]);
 
-  const value = useMemo(() => ({ lesson, step, solved, finished, startLesson, go, solve, leave }), [lesson, step, solved, finished, startLesson, go, solve, leave]);
+  const value = useMemo(() => ({ lesson, step, solved, finished, startLesson, go, solve, leave, close }), [lesson, step, solved, finished, startLesson, go, solve, leave, close]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

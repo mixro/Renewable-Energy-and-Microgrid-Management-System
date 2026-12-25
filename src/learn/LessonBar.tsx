@@ -26,8 +26,8 @@ function Control({ kind }: { kind: LessonControl }) {
 
 /** The running lesson, on top of whatever page the current step happens on. */
 export function LessonBar() {
-  const { lesson, step, solved, finished, startLesson, go, solve, leave } = useLearn();
-  const { state } = useSim();
+  const { lesson, step, solved, finished, startLesson, go, solve, leave, close } = useLearn();
+  const { state, restore } = useSim();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [mini, setMini] = useState(false);
@@ -55,6 +55,9 @@ export function LessonBar() {
         <div className="lesson-foot">
           <button className="btn" onClick={leave}>
             Back to the learning center
+          </button>
+          <button className="btn" onClick={() => (close(), restore(), navigate(`/learn?tab=quizzes&quiz=${lesson.quiz}`))}>
+            Take the quiz
           </button>
           {next && (
             <button className="btn primary" onClick={() => startLesson(next.id, true)}>

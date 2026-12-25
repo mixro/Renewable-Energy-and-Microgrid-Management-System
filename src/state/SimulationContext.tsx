@@ -46,8 +46,11 @@ interface SimContextValue {
   /** Current plant sizing and a way to change it live */
   plant: PlantConfig;
   applyPlant: (c: PlantConfig) => void;
-  /** Restart with the standard plant at a given hour, so every student gets the same conditions */
-  prepare: (hour: number, change: (s: SimState) => SimState, speed: Speed) => void;
+  /**
+   * Restart with the standard plant at a given hour, so every student gets the same conditions.
+   * With `settleMin` the plant runs on for some time after the change.
+   */
+  prepare: (hour: number, change: (s: SimState) => SimState, speed: Speed, settleMin?: number) => void;
   /** Leave the prepared exercise and go back to the user's own plant */
   restore: () => void;
 }
@@ -130,10 +133,13 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   const reset = useCallback(() => load(boot(plant)), [load, plant]);
 
   const prepare = useCallback(
-    (hour: number, change: (s: SimState) => SimState, v: Speed) => {
+    (hour: number, change: (s: SimState) => SimState, v: Speed, settleMin = 0) => {
       const b = boot(DEFAULT_PLANT, hour * 3600);
       setPlant(DEFAULT_PLANT);
-      load({ ...b, state: step({ ...change(b.state), events: [] }, 1) });
+      const start = step({ ...change(b.state), events: [] }, 1);
+      const { state: s1, points } = fastForward(start, settleMin * 60, 60);
+      const samples = points.filter((_, i) => (i + 1) % (SAMPLE_S / 60) === 0);
+      load({ ...b, state: s1, history: [...b.history, ...samples].slice(-HISTORY_MAX) });
       setSpeed(v);
       setRunning(true);
     },

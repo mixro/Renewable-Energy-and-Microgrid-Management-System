@@ -10,6 +10,7 @@ starts diesel generators, sheds non-critical load and re-synchronises to the uti
 ## Features
 
 - **Learning center** – ten guided lessons that run on the live system: each step opens the right page, points at the right part, sets a task and checks that it was done. Lessons start from the same conditions for every student, can be resumed, and never touch the saved plant. A searchable list explains the words and formulas.
+- **Fault finding, quizzes and results** – fourteen equipment faults to diagnose from the operator's call (where, what, first action: 40 + 40 + 20 points), eight quizzes, a results page that students save as a file, and an instructor page to hide a fault behind an exercise code, collect a class list and show the answers.
 - **Power network** – complete single-line diagram (33 kV, 11 kV, 415 V and DC) with marks that move with the live power, breakers that swing open and closed, colour by source or by voltage, readings in kW or ampere, a guided tour, and an explanation with live readings and operations for every part.
 - **Control room** – isometric plant view, the network diagram, KPI tiles, power-balance chart, alarm feed.
 - **How it works** – every asset page has a moving explanation driven by the live values (cell to sine wave, cube law, lithium ions, genset start). Two trainers let students synchronise the breaker by hand and keep the frequency of an island in balance.
@@ -69,7 +70,8 @@ src/
     scenarios.ts  scripted, narrated what-if scenarios
     forecast.ts   probabilistic forecast + dispatch projection
     weather.ts    solar geometry and stochastic weather
-  learn/          learning center: lessons, lesson bar, words and formulas, saved progress
+  learn/          learning center: lessons, lesson bar, words and formulas, saved progress,
+                  fault exercises, quizzes, results and instructor tools
   state/          React context running the simulation loop
   components/     layout, UI kit, charts, single-line diagram, panels
   pages/          routed views
