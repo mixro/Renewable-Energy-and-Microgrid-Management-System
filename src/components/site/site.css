@@ -56,15 +56,10 @@
   font-family: var(--font-mono);
 }
 .st-cloud {
-  animation: st-drift linear infinite;
+  transition: opacity 1.5s;
 }
-@keyframes st-drift {
-  from {
-    transform: translateX(-160px);
-  }
-  to {
-    transform: translateX(1360px);
-  }
+.st-orb {
+  transition: transform 0.25s linear;
 }
 .st-star {
   animation: st-twinkle 3s ease-in-out infinite;
@@ -109,11 +104,14 @@
   animation: st-twinkle 1.2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .st-cloud,
-  .st-smoke,
-  .st-star {
+  .st-star,
+  .st-crit-text {
     animation: none;
   }
+}
+/* the plant is paused, so its pictures stand still too */
+.motion-paused :is(.st-smoke, .st-star, .st-rain line, .st-rays line, .iso-hub-ring, .iso-charging, .nw-gen circle) {
+  animation-play-state: paused;
 }
 .site-wrap {
   overflow-x: auto;
@@ -128,15 +126,6 @@
   stroke-width: 1.6;
   stroke-linecap: round;
   opacity: 0.28;
-  animation: st-gust linear infinite;
-}
-@keyframes st-gust {
-  from {
-    transform: translateX(-200px);
-  }
-  to {
-    transform: translateX(1240px);
-  }
 }
 .st-rain line {
   stroke: #b9cdea;
@@ -162,14 +151,5 @@
 @keyframes st-ray {
   to {
     stroke-dashoffset: -21;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .st-wind,
-  .st-rain {
-    display: none;
-  }
-  .st-rays line {
-    animation: none;
   }
 }

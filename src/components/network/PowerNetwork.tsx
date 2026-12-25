@@ -139,7 +139,7 @@ function Tile({ x, y, w = 86, h = TILE_H, color, title, value, sub, state, icon 
 }
 
 function RotorIcon({ rpm }: { rpm: number }) {
-  const ref = useRotor<SVGGElement>(rpm, (el, deg) => el.setAttribute('transform', `rotate(${deg.toFixed(1)})`));
+  const ref = useRotor<SVGGElement>(rpm);
   return (
     <g transform="translate(8,8)">
       <g ref={ref}>

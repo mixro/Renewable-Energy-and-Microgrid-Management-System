@@ -119,7 +119,7 @@ function SolarField({ cx, cy, level }: { cx: number; cy: number; level: number }
 function IsoTurbine({ x, y, rpm }: { x: number; y: number; rpm: number }) {
   const [bx, by] = iso([x, y, SLAB_H]);
   const top = by - 150;
-  const rotor = useRotor<SVGGElement>(rpm, (el, deg) => el.setAttribute('transform', `rotate(${deg.toFixed(2)})`));
+  const rotor = useRotor<SVGGElement>(rpm);
   return (
     <g>
       <ellipse cx={bx} cy={by} rx={10} ry={5} fill="var(--iso-shadow)" opacity={0.6} />
@@ -440,9 +440,6 @@ export function IsoPlant({ s }: { s: SimState }) {
         </radialGradient>
         <filter id="isoGlow" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="10" />
-        </filter>
-        <filter id="lineGlow" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="3.5" />
         </filter>
       </defs>
       <path d={grid} stroke="var(--iso-grid)" strokeOpacity={0.05} strokeWidth={1} fill="none" />

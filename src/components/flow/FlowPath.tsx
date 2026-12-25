@@ -23,8 +23,8 @@ export function FlowPath({ d, power, color, scale = 1, className = '' }: { d: st
     const s = st.current;
     s.v += (flowSpeed(powerRef.current) - s.v) * Math.min(1, dt * 4);
     s.off = (s.off - s.v * scale * dt) % (GAP * scale * 60);
-    ref.current?.setAttribute('stroke-dashoffset', s.off.toFixed(1));
-  });
+    ref.current?.setAttribute('stroke-dashoffset', s.off.toFixed(2));
+  }, ref);
   const p = Math.abs(power);
   if (p < 0.5) return null;
   const w = (2.6 + 2.6 * Math.min(1, p / 600)) * scale;

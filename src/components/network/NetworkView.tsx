@@ -1,3 +1,4 @@
+import { OnScreen } from '@/components/ui/OnScreen';
 import { ArrowLeft, ArrowRight, ExternalLink, Minus, Plus, Route, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -177,16 +178,18 @@ export function NetworkView({ part, onPart }: { part?: PartId | null; onPart?: (
       <p className="swipe-hint">Swipe sideways to see the whole diagram</p>
       <div className="nw-scroll" ref={scroller}>
         <div className="nw-stage" ref={stage} style={{ width: `${zoom * 100}%`, ['--nw-zoom' as string]: zoom }}>
-          <PowerNetwork
-            s={s}
-            colorBy={colorBy}
-            measure={measure}
-            selected={selected}
-            onSelect={(id) => {
-              setTour(-1);
-              select(id === selected ? null : id);
-            }}
-          />
+          <OnScreen>
+            <PowerNetwork
+              s={s}
+              colorBy={colorBy}
+              measure={measure}
+              selected={selected}
+              onSelect={(id) => {
+                setTour(-1);
+                select(id === selected ? null : id);
+              }}
+            />
+          </OnScreen>
           {!narrow && pos && panel}
         </div>
       </div>

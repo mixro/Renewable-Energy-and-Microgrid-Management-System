@@ -30,7 +30,7 @@ export function SolarHow({ s }: { s: SimState }) {
     >
       <svg viewBox="0 0 860 230" role="img" aria-label="Animation: light on a solar cell, direct current, inverter and alternating current">
         <circle cx={48} cy={34} r={20} fill="#ffd257" opacity={0.25 + 0.75 * light} />
-        <Stream from={[64, 48]} to={[150, 128]} count={Math.max(1, Math.round(1 + light * 5))} rate={light > 0.01 ? 90 : 0} color="#ffd257" r={3.2} lanes={[-34, -12, 10, 32]} />
+        <Stream from={[64, 48]} to={[150, 128]} count={5} rate={light > 0.01 ? 90 : 0} color="#ffd257" r={1.4 + 2 * light} lanes={[-34, -12, 10, 32]} />
         <g transform="translate(70,120)">
           <path d="M20,64 L52,14 H190 L160,64 Z" className="how-panel" />
           <path d="M42,30 H180 M31,47 H170 M98,14 L68,64 M144,14 L114,64" className="how-panel-grid" />
@@ -91,7 +91,7 @@ function Pulses({ x, y, w, on }: { x: number; y: number; w: number; on: boolean 
     if (!on) return;
     ph.current += dt * 0.7 * 2 * Math.PI;
     ref.current?.setAttribute('d', draw(ph.current));
-  });
+  }, ref);
   return <path ref={ref} d={on ? draw(0) : `M${x},${y}H${x + w}`} fill="none" stroke="var(--text-secondary)" strokeWidth={1.6} />;
 }
 
@@ -100,7 +100,7 @@ export function WindHow({ s }: { s: SimState }) {
   const t = s.turbines[0];
   const v = t.windSpeed;
   const spinning = t.status === 'online' || t.status === 'curtailed';
-  const rotor = useRotor<SVGGElement>(spinning ? t.rotorRpm : 0, (el, deg) => el.setAttribute('transform', `rotate(${deg.toFixed(1)})`));
+  const rotor = useRotor<SVGGElement>(spinning ? t.rotorRpm : 0);
   const C = SOURCE_COLORS.wind;
   const cube = (r: number) => Math.pow(r, 3);
   const top = 130;
@@ -247,8 +247,8 @@ export function DieselHow({ s }: { s: SimState }) {
   useTicker((dt) => {
     ang.current += dt * (rpmRef.current / 1500) * 2 * Math.PI * 1.6;
     const kids = crank.current?.children;
-    if (kids) for (let i = 0; i < kids.length; i++) kids[i].setAttribute('transform', `translate(${i * 34},${(Math.sin(ang.current + (i * Math.PI) / 2) * 17).toFixed(1)})`);
-  });
+    if (kids) for (let i = 0; i < kids.length; i++) kids[i].setAttribute('transform', `translate(${i * 34},${(Math.sin(ang.current + (i * Math.PI) / 2) * 17).toFixed(2)})`);
+  }, crank);
   if (!d) return null;
   const needle = -120 + (rpm / 1800) * 240;
   const C = SOURCE_COLORS.diesel;
@@ -352,7 +352,7 @@ export function SyncHow({ s }: { s: SimState }) {
     wave.current?.setAttribute('d', sine(phase.current + (angle.current * Math.PI) / 180));
     // the lamp shows the voltage across the open breaker: dark means in step
     lamp.current?.setAttribute('opacity', Math.abs(Math.sin((angle.current * Math.PI) / 360)).toFixed(2));
-  });
+  }, needle);
   const close = () => {
     const a = Math.abs(angle.current);
     const okA = a <= 10;
@@ -474,7 +474,7 @@ export function BalanceHow() {
       m.acc = 0;
       setView({ f: m.f, shed: m.shed, dead: m.dead });
     }
-  });
+  }, beam);
   const reset = () => {
     sim.current = { f: 50, shed: 0, dead: false, acc: 0 };
     setLoad(500);

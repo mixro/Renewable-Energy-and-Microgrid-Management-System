@@ -6,6 +6,7 @@ import { SOURCE_COLORS } from '@/utils/colors';
 import { fmt } from '@/utils/format';
 import './site.css';
 import { useRotor } from './useRotor';
+import { usePlayback } from '@/components/flow/usePlayback';
 import { FlowPath } from '@/components/flow/FlowPath';
 import { FlowArrow } from '@/components/flow/FlowArrow';
 import { SITE } from '@/sim/config';
@@ -15,8 +16,33 @@ const H = 560;
 const GROUND = 400;
 const BUS_Y = 492;
 
-/** Seconds a wind streak needs to cross the scene, in steps so that small changes do not restart it. */
-const WIND_S = (v: number) => (v < 5 ? 11 : v < 9 ? 7 : v < 14 ? 4.5 : v < 20 ? 3 : 1.9);
+const across = (from: number, to: number): Keyframe[] => [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }];
+const CLOUD_PATH = across(-160, 1360);
+const GUST_PATH = across(-260, 1240);
+
+/** Cloud that crosses the sky with the wind. `shown` fades it in and out, so clouds never pop up. */
+function Cloud({ i, y, scale, wind, shown, night, cover }: { i: number; y: number; scale: number; wind: number; shown: boolean; night: boolean; cover: number }) {
+  const ref = usePlayback<SVGGElement>(CLOUD_PATH, 60 * (1 + (i % 3) * 0.25), Math.min(2.4, 0.25 + wind / 5), (i * 0.37) % 1);
+  return (
+    <g ref={ref}>
+      <g transform={`translate(0,${y}) scale(${scale})`} className="st-cloud" opacity={shown ? (night ? 0.35 : 0.55 + cover * 0.35) : 0}>
+        <ellipse cx={0} cy={0} rx={70} ry={26} fill={`url(#cloud${night ? 'Night' : 'Day'})`} />
+        <ellipse cx={-30} cy={-13} rx={40} ry={27} fill={`url(#cloud${night ? 'Night' : 'Day'})`} />
+        <ellipse cx={24} cy={-18} rx={46} ry={31} fill={`url(#cloud${night ? 'Night' : 'Day'})`} />
+      </g>
+    </g>
+  );
+}
+
+/** Wind streak: faster in stronger wind. */
+function Gust({ i, y, wind }: { i: number; y: number; wind: number }) {
+  const ref = usePlayback<SVGGElement>(GUST_PATH, 8 * (1 + (i % 3) * 0.2), Math.max(0.3, wind / 7), (i * 0.29) % 1);
+  return (
+    <g ref={ref}>
+      <line x2={120} y1={y} y2={y} />
+    </g>
+  );
+}
 
 /** Mix two hex colours. */
 function mix(a: string, b: string, k: number): string {
@@ -79,7 +105,7 @@ function Label({ x, y, title, value, color }: { x: number; y: number; title: str
 function Turbine({ x, rpm, stopped, power, onClick }: { x: number; rpm: number; stopped: boolean; power: number; onClick: () => void }) {
   const hubY = 150;
   // rotate in the hub's local frame: the pivot is exactly (0,0) = the hub
-  const rotor = useRotor<SVGGElement>(stopped ? 0 : rpm, (el, deg) => el.setAttribute('transform', `rotate(${deg.toFixed(2)})`));
+  const rotor = useRotor<SVGGElement>(stopped ? 0 : rpm);
   return (
     <g className="st-asset" onClick={onClick}>
       <path d={`M${x - 7},${GROUND} L${x - 2.5},${hubY} L${x + 2.5},${hubY} L${x + 7},${GROUND} Z`} fill="#c9d3e6" opacity={0.85} />
@@ -94,7 +120,7 @@ function Turbine({ x, rpm, stopped, power, onClick }: { x: number; rpm: number; 
       </g>
       {stopped && (
         <text x={x} y={hubY - 96} textAnchor="middle" className="st-warn-text">
-          PARKED · HIGH WIND
+          PARKED
         </text>
       )}
       <Cable x={x} y={GROUND} power={power} color={SOURCE_COLORS.wind} />
@@ -119,9 +145,8 @@ export function SiteTwin({ s }: { s: SimState }) {
   const moonX = 60 + ((moonHour - 5) / 14) * (W - 120);
   const moonY = GROUND - 40 - Math.max(-30, (moonHour > 5 && moonHour < 19 ? Math.sin(((moonHour - 5) / 14) * Math.PI) * 55 : -20)) * 4.6;
 
-  const clouds = useMemo(() => Array.from({ length: 9 }, (_, i) => ({ y: 40 + ((i * 53) % 150), scale: 0.7 + ((i * 37) % 10) / 12, delay: -i * 13 })), []);
+  const clouds = useMemo(() => Array.from({ length: 9 }, (_, i) => ({ y: 40 + ((i * 53) % 150), scale: 0.7 + ((i * 37) % 10) / 12 })), []);
   const nClouds = Math.round(s.weather.cloudCover * 9);
-  const cloudDur = Math.max(25, 260 / Math.max(1, s.weather.windSpeed));
   const stars = useMemo(() => Array.from({ length: 60 }, (_, i) => ({ x: (i * 197) % W, y: (i * 89) % 260, r: (i % 3) * 0.4 + 0.5 })), []);
 
   const pvGlow = Math.min(1, f.pv / 700);
@@ -149,6 +174,16 @@ export function SiteTwin({ s }: { s: SimState }) {
           <stop offset="0.35" stopColor="#f2b33d" stopOpacity="0.35" />
           <stop offset="1" stopColor="#f2b33d" stopOpacity="0" />
         </radialGradient>
+        {/* soft edges come from gradients, because a blur filter would be computed again for every frame */}
+        {[
+          ['cloudDay', '#e4eaf2'],
+          ['cloudNight', '#3b455d'],
+        ].map(([id, c]) => (
+          <radialGradient key={id} id={id}>
+            <stop offset="0.45" stopColor={c} />
+            <stop offset="1" stopColor={c} stopOpacity="0" />
+          </radialGradient>
+        ))}
         <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="6" />
         </filter>
@@ -162,26 +197,20 @@ export function SiteTwin({ s }: { s: SimState }) {
         ))}
       </g>
       {elev > -8 && (
-        <g transform={`translate(${sunX},${sunY})`} opacity={1 - s.weather.cloudCover * 0.6}>
+        <g className="st-orb" transform={`translate(${sunX},${sunY})`} opacity={1 - s.weather.cloudCover * 0.6}>
           <circle r={70} fill="url(#sunglow)" />
           <circle r={18} fill="#ffe08a" />
         </g>
       )}
       {night && moonY < GROUND && (
-        <g transform={`translate(${moonX},${moonY})`}>
+        <g className="st-orb" transform={`translate(${moonX},${moonY})`}>
           <circle r={14} fill="#e8edf7" />
           <circle r={14} cx={6} cy={-4} fill={skyTop} />
         </g>
       )}
       <g className="st-clouds">
-        {clouds.slice(0, nClouds).map((c, i) => (
-          <g key={i} className="st-cloud" style={{ animationDuration: `${cloudDur * (1 + (i % 3) * 0.25)}s`, animationDelay: `${c.delay * (cloudDur / 60)}s` }}>
-            <g transform={`translate(0,${c.y}) scale(${c.scale})`} opacity={night ? 0.35 : 0.55 + s.weather.cloudCover * 0.35}>
-              <ellipse cx={0} cy={0} rx={60} ry={20} fill={night ? '#38425a' : '#cfd8e6'} filter="url(#soft)" />
-              <ellipse cx={-28} cy={-12} rx={30} ry={20} fill={night ? '#38425a' : '#dfe6f0'} filter="url(#soft)" />
-              <ellipse cx={22} cy={-16} rx={36} ry={24} fill={night ? '#3e4862' : '#e9eef5'} filter="url(#soft)" />
-            </g>
-          </g>
+        {clouds.map((c, i) => (
+          <Cloud key={i} i={i} y={c.y} scale={c.scale} wind={s.weather.windSpeed} shown={i < nClouds} night={night} cover={s.weather.cloudCover} />
         ))}
       </g>
 
@@ -189,14 +218,7 @@ export function SiteTwin({ s }: { s: SimState }) {
       {s.weather.windSpeed > 2 && (
         <g className="st-wind" aria-hidden="true">
           {[90, 140, 200, 250, 300, 340].map((y, i) => (
-            <line
-              key={y}
-              x1={0}
-              x2={50 + s.weather.windSpeed * 5}
-              y1={y}
-              y2={y}
-              style={{ animationDuration: `${WIND_S(s.weather.windSpeed) * (1 + (i % 3) * 0.2)}s`, animationDelay: `${-i * 1.7}s` }}
-            />
+            <Gust key={y} i={i} y={y} wind={s.weather.windSpeed} />
           ))}
         </g>
       )}
@@ -257,8 +279,8 @@ export function SiteTwin({ s }: { s: SimState }) {
         {/* light on the panels: more and brighter marks with more irradiance */}
         {s.weather.irradiance > 40 && (
           <g className="st-rays" opacity={Math.min(0.9, 0.15 + s.weather.irradiance / 1100)}>
-            {Array.from({ length: 3 + Math.round(s.weather.irradiance / 170) }, (_, i, a = 3 + Math.round(s.weather.irradiance / 170)) => {
-              const x = 340 + (i * 240) / a;
+            {Array.from({ length: 8 }, (_, i) => {
+              const x = 340 + i * 30;
               return <line key={i} x1={x + (sunX - x) * 0.32} y1={GROUND - 40 + (sunY - GROUND + 40) * 0.32} x2={x} y2={GROUND - 40} />;
             })}
           </g>

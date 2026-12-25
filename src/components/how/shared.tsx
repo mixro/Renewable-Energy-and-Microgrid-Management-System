@@ -35,15 +35,19 @@ export function wavePath(x: number, y: number, w: number, amp: number, cycles: n
 /** A travelling sine wave. `speed` is in cycles per second on screen, not the real 50 Hz. */
 export function Wave({ x, y, w, amp, cycles, speed, color, offset = 0, width = 2.4 }: { x: number; y: number; w: number; amp: number; cycles: number; speed: number; color: string; offset?: number; width?: number }) {
   const ref = useRef<SVGPathElement>(null);
-  const st = useRef({ ph: 0, amp });
+  const st = useRef({ ph: 0, amp, cycles, speed });
   const p = useRef({ x, y, w, amp, cycles, speed, offset });
   p.current = { x, y, w, amp, cycles, speed, offset };
   useTicker((dt) => {
     const q = p.current;
-    st.current.ph = (st.current.ph + dt * q.speed * 2 * Math.PI) % (2 * Math.PI);
-    st.current.amp += (q.amp - st.current.amp) * Math.min(1, dt * 4);
-    ref.current?.setAttribute('d', wavePath(q.x, q.y, q.w, st.current.amp, q.cycles, st.current.ph + q.offset));
-  });
+    const c = st.current;
+    const k = Math.min(1, dt * 4);
+    c.amp += (q.amp - c.amp) * k;
+    c.cycles += (q.cycles - c.cycles) * k;
+    c.speed += (q.speed - c.speed) * k;
+    c.ph = (c.ph + dt * c.speed * 2 * Math.PI) % (2 * Math.PI);
+    ref.current?.setAttribute('d', wavePath(q.x, q.y, q.w, c.amp, c.cycles, c.ph + q.offset));
+  }, ref);
   return <path ref={ref} d={wavePath(x, y, w, amp, cycles, offset)} fill="none" stroke={color} strokeWidth={width} strokeLinejoin="round" />;
 }
 
@@ -51,6 +55,7 @@ export function Wave({ x, y, w, amp, cycles, speed, color, offset = 0, width = 2
 export function Stream({ from, to, count, rate, color, r = 3, lanes = [0], label }: { from: [number, number]; to: [number, number]; count: number; rate: number; color: string; r?: number; lanes?: number[]; label?: string }) {
   const g = useRef<SVGGElement>(null);
   const pos = useRef(0);
+  const speed = useRef(rate);
   const p = useRef({ from, to, rate });
   p.current = { from, to, rate };
   const len = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
@@ -59,7 +64,8 @@ export function Stream({ from, to, count, rate, color, r = 3, lanes = [0], label
     return [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u, Math.min(1, Math.min(u, 1 - u) * 8)] as const;
   };
   useTicker((dt) => {
-    pos.current = (pos.current + (dt * p.current.rate) / len) % 1;
+    speed.current += (p.current.rate - speed.current) * Math.min(1, dt * 4);
+    pos.current = (pos.current + (dt * speed.current) / len) % 1;
     const kids = g.current?.children;
     if (!kids) return;
     for (let i = 0; i < kids.length; i++) {
@@ -67,10 +73,10 @@ export function Stream({ from, to, count, rate, color, r = 3, lanes = [0], label
       const lane = Number((kids[i] as SVGElement).dataset.lane);
       const nx = -(p.current.to[1] - p.current.from[1]) / len;
       const ny = (p.current.to[0] - p.current.from[0]) / len;
-      kids[i].setAttribute('transform', `translate(${(x + nx * lane).toFixed(1)},${(y + ny * lane).toFixed(1)})`);
+      kids[i].setAttribute('transform', `translate(${(x + nx * lane).toFixed(2)},${(y + ny * lane).toFixed(2)})`);
       kids[i].setAttribute('opacity', o.toFixed(2));
     }
-  });
+  }, g);
   if (Math.abs(rate) < 0.01) return null;
   const nx = -(to[1] - from[1]) / len;
   const ny = (to[0] - from[0]) / len;

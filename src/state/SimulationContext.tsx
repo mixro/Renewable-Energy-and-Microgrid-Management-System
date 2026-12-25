@@ -4,6 +4,7 @@ import { DAY, dayIndex, hourOfDay } from '@/sim/time';
 import { generateForecast, type Forecast } from '@/sim/forecast';
 import { getScenario, nextStage, setGuided, stageRemaining, startScenario, stopScenario } from '@/sim/scenarios';
 import { DEFAULT_PLANT, applyPlantConfig, loadPlantConfig, savePlantConfig, type PlantConfig } from '@/sim/plant';
+import { pauseMotion } from '@/components/flow/ticker';
 import type { HistoryPoint, SimState } from '@/sim/types';
 
 /** Wall-clock period of one simulation tick */
@@ -101,6 +102,8 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       [...f, { tick: next.tick, t: next.t, frequency: next.bus.frequency, voltage: next.bus.voltagePu }].slice(-FAST_MAX),
     );
   }, []);
+
+  useEffect(() => pauseMotion(!running), [running]);
 
   useEffect(() => {
     if (!running) return;
