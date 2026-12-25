@@ -20,7 +20,7 @@ import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Slider, Switch, ToggleRow } from '@/components/ui/Controls';
-import { SingleLineDiagram } from '@/components/diagram/SingleLineDiagram';
+import { NetworkView } from '@/components/network/NetworkView';
 import { PowerBalanceChart } from '@/components/panels/PowerBalanceChart';
 import { EventFeed } from '@/components/panels/EventFeed';
 import { SCENARIOS, getScenario, type ScenarioIcon } from '@/sim/scenarios';
@@ -135,9 +135,13 @@ export default function Scenarios() {
         })}
       </div>
 
+      <Card title="Live network" icon={<Workflow size={16} />} subtitle="Watch the sources switch as the scenario unfolds">
+        <NetworkView />
+      </Card>
+
       <div className="grid cols-3">
-        <Card className="span-2" title="Live network" icon={<Workflow size={16} />} subtitle="Watch the sources switch as the scenario unfolds">
-          <SingleLineDiagram s={s} />
+        <Card className="span-2" title="Power balance" icon={<Zap size={16} />} subtitle={active ? 'From one hour before the scenario started' : 'Last 8 hours'}>
+          <PowerBalanceChart history={recent} height={260} />
         </Card>
         <Card title="What-if controls" icon={<SlidersHorizontal size={16} />} subtitle={active ? 'The running scenario may override these' : 'Manual overrides on top of the physical models'}>
           <div className="stack" style={{ gap: 16 }}>
@@ -213,16 +217,11 @@ export default function Scenarios() {
         </Card>
       </div>
 
-      <div className="grid cols-3">
-        <Card className="span-2" title="Power balance" icon={<Zap size={16} />} subtitle={active ? 'From one hour before the scenario started' : 'Last 8 hours'}>
-          <PowerBalanceChart history={recent} height={260} />
-        </Card>
-        <Card title="Narration & alarms" icon={<FlaskConical size={16} />} flush>
-          <div style={{ maxHeight: 340, overflowY: 'auto' }}>
-            <EventFeed events={scenarioEvents} limit={30} />
-          </div>
-        </Card>
-      </div>
+      <Card title="Narration & alarms" icon={<FlaskConical size={16} />} flush>
+        <div style={{ maxHeight: 340, overflowY: 'auto' }}>
+          <EventFeed events={scenarioEvents} limit={30} />
+        </div>
+      </Card>
     </main>
   );
 }

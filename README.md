@@ -9,7 +9,8 @@ starts diesel generators, sheds non-critical load and re-synchronises to the uti
 
 ## Features
 
-- **Control room** – animated single-line diagram with live power flows, KPI tiles, power-balance chart, alarm feed.
+- **Power network** – complete single-line diagram (33 kV, 11 kV, 415 V and DC) with marks that move with the live power, breakers that swing open and closed, colour by source or by voltage, readings in kW or ampere, a guided tour, and an explanation with live readings and operations for every part.
+- **Control room** – isometric plant view, the network diagram, KPI tiles, power-balance chart, alarm feed.
 - **Asset views** – Solar PV & inverters, wind turbines, battery storage, diesel generators, grid & transformers, load distribution.
 - **Scenarios** – changing solar irradiance, battery charging from surplus, grid failure, automatic source switching, storms.
 - **Forecasting** – rolling 48-hour solar, wind and load forecast with P10–P90 bands, projected battery SoC and grid exchange, EMS advisories, and a day-ahead forecast scored against measurements (MAE, nMAE, bias, MAPE).

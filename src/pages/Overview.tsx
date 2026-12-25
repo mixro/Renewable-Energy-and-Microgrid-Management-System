@@ -4,7 +4,7 @@ import { useSpark } from '@/state/useSpark';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { Stat } from '@/components/ui/Stat';
-import { SingleLineDiagram } from '@/components/diagram/SingleLineDiagram';
+import { NetworkView } from '@/components/network/NetworkView';
 import { PowerBalanceChart } from '@/components/panels/PowerBalanceChart';
 import { EventFeed } from '@/components/panels/EventFeed';
 import { EnergyLedger } from '@/components/panels/EnergyLedger';
@@ -114,30 +114,17 @@ export default function Overview() {
         />
       </div>
 
-      <div className="grid cols-3">
-        <Card
-          className="span-2"
-          title="Live single-line diagram"
-          icon={<Workflow size={16} />}
-          subtitle="Arrows show which way power is flowing on each conductor; the animated dashes speed up with more power. Click equipment to drill down."
-        >
-          <SingleLineDiagram s={s} />
-        </Card>
-        <Card
-          title="Alarms & switching events"
-          icon={<ScrollText size={16} />}
-          flush
-          actions={
-            <Link to="/events" className="btn sm ghost">
-              View all
-            </Link>
-          }
-        >
-          <div style={{ maxHeight: 470, overflowY: 'auto' }}>
-            <EventFeed events={s.events} limit={20} />
-          </div>
-        </Card>
-      </div>
+      <Card
+        title="Live single-line diagram"
+        icon={<Workflow size={16} />}
+        actions={
+          <Link to="/network" className="btn sm ghost">
+            Open power network
+          </Link>
+        }
+      >
+        <NetworkView />
+      </Card>
 
       <div className="grid cols-3">
         <Card className="span-2" title="Power balance" icon={<TrendingUp size={16} />} subtitle="Supply stacked above zero; battery charging and grid export below zero">
@@ -147,6 +134,21 @@ export default function Overview() {
           <EnergyLedger c={s.today} />
         </Card>
       </div>
+
+      <Card
+        title="Alarms & switching events"
+        icon={<ScrollText size={16} />}
+        flush
+        actions={
+          <Link to="/events" className="btn sm ghost">
+            View all
+          </Link>
+        }
+      >
+        <div style={{ maxHeight: 320, overflowY: 'auto' }}>
+          <EventFeed events={s.events} limit={20} />
+        </div>
+      </Card>
     </main>
   );
 }

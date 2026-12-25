@@ -6,6 +6,7 @@ import { ALL_NAV } from './nav';
 /** Short labels so every tab fits under its icon. */
 const SHORT: Record<string, string> = {
   '/': 'Control',
+  '/network': 'Network',
   '/site': 'Site',
   '/scenarios': 'Scenarios',
   '/forecast': 'Forecast',
