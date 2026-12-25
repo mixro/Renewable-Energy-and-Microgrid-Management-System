@@ -11,9 +11,9 @@ export function injectFault(s: SimState, type: FaultType, target: string): SimSt
   return { ...s, faults: [...s.faults, fault] };
 }
 
-/** Repair one fault, or every fault, and reset what protection had tripped. */
-export function repairFaults(s: SimState, type?: FaultType): SimState {
-  const fixed = s.faults.filter((f) => !type || f.type === type);
+/** Repair one kind of fault, on one part or on all, or every fault, and reset what protection had tripped. */
+export function repairFaults(s: SimState, type?: FaultType, target?: string): SimState {
+  const fixed = s.faults.filter((f) => (!type || f.type === type) && (target === undefined || f.target === target));
   const feeders = new Set(fixed.filter((f) => f.type === 'feeder-earth').map((f) => f.target));
   return {
     ...s,

@@ -301,7 +301,10 @@ export interface ActiveFault {
 
 export interface ScenarioRun {
   id: string;
+  /** Script time is counted from here. A guided run moves it when a stage starts early or late. */
   startT: number;
+  /** Stages wait for the user instead of the clock */
+  guided: boolean;
   nextStep: number;
 }
 

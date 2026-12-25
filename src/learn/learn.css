@@ -480,29 +480,6 @@ g[data-learn-target] .nw-hit {
   font-size: 13.5px;
   color: var(--text-secondary);
 }
-.input {
-  width: 100%;
-  min-height: 38px;
-  padding: 8px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-1);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 13.5px;
-}
-.input.mono {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  word-break: break-all;
-}
-textarea.input {
-  resize: vertical;
-}
-.input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
 .learn-code {
   display: flex;
   gap: 8px;

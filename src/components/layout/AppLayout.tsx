@@ -3,6 +3,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { SITE } from '@/sim/config';
+import { GuidedBar } from '@/components/simulation/GuidedBar';
 import { ExerciseBar } from '@/learn/ExerciseBar';
 import { LessonBar } from '@/learn/LessonBar';
 import { ALL_NAV, NAV } from './nav';
@@ -44,6 +45,7 @@ export function AppLayout() {
         </header>
         <LessonBar />
         <ExerciseBar />
+        <GuidedBar />
         <Suspense
           fallback={
             <main className="page">

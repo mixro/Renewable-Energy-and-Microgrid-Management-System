@@ -40,7 +40,8 @@ export function StatusBanner() {
       </div>
     );
   }
-  if (s.scenario)
+  // a guided scenario has its own bar
+  if (s.scenario && !s.scenario.guided)
     return (
       <div className="banner info" role="status">
         <FlaskConical size={18} />

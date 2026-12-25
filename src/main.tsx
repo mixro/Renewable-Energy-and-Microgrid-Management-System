@@ -5,6 +5,7 @@ import App from './App';
 import { ExerciseProvider } from './learn/ExerciseContext';
 import { LearnProvider } from './learn/LearnContext';
 import { SimulationProvider } from './state/SimulationContext';
+import './state/ownScenarios';
 import './styles/global.css';
 import './styles/components.css';
 import './styles/polish.css';

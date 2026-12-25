@@ -101,3 +101,122 @@
 .tl-text {
   line-height: 1.4;
 }
+.sc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sim-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.sim-modes button {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 12px 16px;
+  text-align: left;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-1);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.sim-modes button:hover {
+  border-color: var(--accent);
+}
+.sim-modes button.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.sim-modes svg {
+  flex: none;
+}
+.sim-modes button.on svg {
+  color: var(--accent);
+}
+.sim-modes strong {
+  display: block;
+  font-size: 14.5px;
+  color: var(--text-primary);
+}
+.sim-own {
+  display: grid;
+  gap: var(--sp-3);
+}
+.sim-own h2 {
+  font-size: 17px;
+}
+.sim-own p {
+  margin: 0;
+}
+.sim-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  align-items: end;
+}
+.sim-form.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sim-form .wide {
+  grid-column: span 2;
+}
+.sim-note {
+  margin: 10px 0 0;
+}
+.sim-faults {
+  list-style: none;
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.sim-faults li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--st-warn-bg);
+  font-size: 13px;
+}
+.sim-faults svg {
+  flex: none;
+}
+.sim-faults li > svg {
+  color: var(--st-warn);
+}
+.sim-faults .btn {
+  margin-left: auto;
+}
+.sim-stages {
+  list-style: none;
+  margin: var(--sp-4) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-3);
+}
+.sim-stages li {
+  display: grid;
+  gap: 8px;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-1);
+}
+@media (max-width: 760px) {
+  .sim-modes,
+  .sim-form,
+  .sim-form.three {
+    grid-template-columns: 1fr;
+  }
+  .sim-form .wide {
+    grid-column: auto;
+  }
+  .sim-blank {
+    display: none;
+  }
+}
